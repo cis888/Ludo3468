@@ -5,21 +5,29 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ludo 3 · 4 · 6 · 8</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x265F;</text></svg>" />
   <script>
+    const CACHE_BUSTER = Date.now();
     const LUDO_FONT_FILE = "ludofont.ttf";
     if (LUDO_FONT_FILE) {
       const styleEl = document.createElement("style");
-      styleEl.textContent = `@font-face { font-family: "LudoFont"; src: url("${LUDO_FONT_FILE}") format("truetype"); font-display: block; }`;
+      styleEl.textContent = `@font-face { font-family: "LudoFont"; src: url("${LUDO_FONT_FILE}?t=${CACHE_BUSTER}") format("truetype"); font-display: block; }`;
       document.head.appendChild(styleEl);
     }
     const peerScript = document.createElement("script");
     peerScript.src = new Array("https:", "", "unpkg.com", "peerjs@1.5.4", "dist", "peerjs.min.js").join("/");
     document.head.appendChild(peerScript);
+
+    const ludoScript = document.createElement("script");
+    ludoScript.src = "ludo3468.js?t=" + CACHE_BUSTER;
+    ludoScript.defer = true;
+    document.head.appendChild(ludoScript);
   </script>
-  <script src="ludo3468.js?v=11" defer></script>
   <style>
     :root {
       --bg: #181a1f;
@@ -123,7 +131,6 @@
       transform: scale(1.04);
       box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
     }
-
 
     /* ========================================================================
        ludo3468.html – BLOCK 2 / 3: SPIELFELD-CSS & PROTOKOLL-LEISTE
@@ -455,5 +462,9 @@
       </div>
     </div>
   </div>
+  <script>
+    const df = document.getElementById("diceFrame");
+    if (df) df.src = "dice.html?t=" + CACHE_BUSTER;
+  </script>
 </body>
 </html>
