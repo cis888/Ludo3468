@@ -12,22 +12,17 @@
   <title>Ludo 3 · 4 · 6 · 8</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x265F;</text></svg>" />
   <script>
-    const CACHE_BUSTER = Date.now();
     const LUDO_FONT_FILE = "ludofont.ttf";
     if (LUDO_FONT_FILE) {
       const styleEl = document.createElement("style");
-      styleEl.textContent = `@font-face { font-family: "LudoFont"; src: url("${LUDO_FONT_FILE}?t=${CACHE_BUSTER}") format("truetype"); font-display: block; }`;
+      styleEl.textContent = `@font-face { font-family: "LudoFont"; src: url("${LUDO_FONT_FILE}") format("truetype"); font-display: block; }`;
       document.head.appendChild(styleEl);
     }
     const peerScript = document.createElement("script");
     peerScript.src = new Array("https:", "", "unpkg.com", "peerjs@1.5.4", "dist", "peerjs.min.js").join("/");
     document.head.appendChild(peerScript);
-
-    const ludoScript = document.createElement("script");
-    ludoScript.src = "ludo3468.js?t=" + CACHE_BUSTER;
-    ludoScript.defer = true;
-    document.head.appendChild(ludoScript);
   </script>
+  <script src="ludo3468.js" defer></script>
   <style>
     :root {
       --bg: #181a1f;
@@ -133,47 +128,54 @@
     }
 
     /* ========================================================================
-       ludo3468.html – BLOCK 2 / 3: SPIELFELD-CSS & PROTOKOLL-LEISTE
+       ludo3468.html – BLOCK 2 / 3: SPIELER-PUNKTE, BRETT-SVG & FIGUREN-STYLES
        ======================================================================== */
     .player-dot {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
-      border: 1.5px solid black;
+      border: 1.5px solid #000;
       flex-shrink: 0;
     }
-    .player-score { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .player-score {
+      font-weight: 800;
+      color: #fde047;
+    }
 
     main {
       width: var(--board-size);
-      flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 2px 0 14px;
-      gap: 10px;
+      gap: 8px;
+      padding-bottom: 14px;
     }
 
     .board-wrapper {
       position: relative;
-      width: 100%;
-      aspect-ratio: 1 / 1;
+      width: var(--board-size);
+      height: var(--board-size);
       background: var(--board-bg);
       border: 5px solid var(--board-border);
-      outline: 2px solid black;
-      border-radius: 10px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      border-radius: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    #boardSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
       user-select: none;
     }
 
-    #boardSvg { width: 100%; height: 100%; display: block; }
-
     #diceFrame {
       position: absolute;
-      top: 50%;
       left: 50%;
-      width: 17%;
-      height: 17%;
+      top: 50%;
+      width: 19%;
+      height: 19%;
       transform: translate(-50%, -50%);
       border: none;
       background: transparent;
@@ -181,27 +183,31 @@
     }
 
     .pawn-glyph {
-      font-family: "LudoFont", sans-serif;
-      dominant-baseline: central;
+      font-family: "LudoFont" !important;
+      font-variant-emoji: text;
       text-anchor: middle;
-      pointer-events: none;
+      dominant-baseline: central;
+      font-weight: 900;
       paint-order: stroke fill;
       stroke-linejoin: round;
+      pointer-events: none;
     }
 
-    .pawn-hit { cursor: pointer; }
+    .pawn-hit {
+      cursor: pointer;
+    }
 
     .field-bg-blink {
       animation: fieldBgBlink 0.75s infinite alternate ease-in-out;
     }
 
     @keyframes fieldBgBlink {
-      from { fill-opacity: 0.22; }
-      to   { fill-opacity: 0.92; }
+      from { fill-opacity: 0.25; }
+      to   { fill-opacity: 0.90; }
     }
 
     .log-panel {
-      width: 100%;
+      width: var(--board-size);
       background: var(--panel);
       border: 1px solid var(--panel-border);
       border-radius: 10px;
@@ -210,43 +216,57 @@
 
     .log-header {
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 7px 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      padding: 8px 12px;
       cursor: pointer;
+      user-select: none;
+      font-size: 0.85rem;
     }
 
     .log-controls {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
       gap: 8px;
-      width: 100%;
+      margin-left: auto;
+    }
+
+    #quickRollBtn {
+      font-size: 1rem;
+      padding: 4px 9px;
+      min-width: 36px;
+      border-radius: 8px;
     }
 
     .log-latest {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      width: 100%;
-      line-height: 1.3;
+      flex-basis: 100%;
+      min-width: 0;
     }
 
     .log-badge {
       width: 11px;
       height: 11px;
       border-radius: 50%;
+      border: 1.5px solid #000;
       flex-shrink: 0;
-      border: 1px solid black;
     }
 
-    #quickRollBtn {
-      font-family: "LudoFont", sans-serif;
-      font-size: 1.05rem;
-      padding: 3px 8px;
-      line-height: 1.1;
+    #logLatestText {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+
+    .log-toggle {
+      color: var(--muted);
+      font-size: 0.8rem;
+      flex-shrink: 0;
     }
 
     /* ========================================================================
@@ -462,9 +482,5 @@
       </div>
     </div>
   </div>
-  <script>
-    const df = document.getElementById("diceFrame");
-    if (df) df.src = "dice.html?t=" + CACHE_BUSTER;
-  </script>
 </body>
 </html>

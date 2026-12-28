@@ -1513,7 +1513,7 @@ function formatShortBuildDate(dateObj) {
 }
 
 function formatFileDate(rawHeader) {
-  if (!rawHeader) return "lokal";
+  if (!rawHeader) return null;
   const d = new Date(rawHeader);
   if (Number.isNaN(d.getTime())) return String(rawHeader);
   return d.toLocaleString("de-DE", {
@@ -1526,41 +1526,69 @@ function formatFileDate(rawHeader) {
   });
 }
 
+async function inspectRealFile(fileName) {
+  const isLocalFile = window.location.protocol === "file:";
+  const url = isLocalFile ? fileName : (fileName + "?chk=" + Date.now());
+  const res = await fetch(url, { cache: "no-store" });
+  const lastModRaw = res.headers.get("Last-Modified");
+  const buf = await res.arrayBuffer();
+  let hashHex = "";
+  if (window.crypto && window.crypto.subtle) {
+    const digest = await window.crypto.subtle.digest("SHA-256", buf);
+    hashHex = Array.from(new Uint8Array(digest))
+      .slice(0, 4)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  return {
+    bytes: buf.byteLength,
+    hash: hashHex,
+    lastModRaw,
+    lastModDate: lastModRaw ? new Date(lastModRaw) : null
+  };
+}
+
 async function logVersionAndFileDates() {
   const buildEl = document.getElementById("headerBuildTime");
   const lobbyVerEl = document.getElementById("lobbyVersionTag");
-  console.log("[LUDO] Version: " + APP_VERSION);
+  const isLocalFile = window.location.protocol === "file:";
 
-  const files = new Array("ludo3468.html", "ludo3468.js", "ludofont.ttf", "dice.html", "dice.js");
-  if (window.location.protocol === "file:") {
-    const localDate = new Date(document.lastModified);
-    const labelText = formatShortBuildDate(localDate) + " (lokal)";
-    if (buildEl) buildEl.textContent = labelText;
-    if (lobbyVerEl) lobbyVerEl.textContent = labelText;
-    console.log("[LUDO] Dateistand (offline): ludo3468.html -> " + formatFileDate(document.lastModified));
-    return;
-  }
-
-  let latestDate = null;
-  for (const fileName of files) {
+  if (document.fonts && document.fonts.load) {
     try {
-      const res = await fetch(fileName + "?chk=" + Date.now(), { method: "HEAD", cache: "no-store" });
-      const lastMod = res.headers.get("Last-Modified");
-      if (lastMod) {
-        const parsed = new Date(lastMod);
-        if (!Number.isNaN(parsed.getTime()) && (!latestDate || parsed > latestDate)) {
-          latestDate = parsed;
-        }
-      }
-      console.log("[LUDO] " + fileName + " -> " + formatFileDate(lastMod));
-    } catch (_) {
-      console.log("[LUDO] " + fileName + " -> unbekannt");
+      const faces = await document.fonts.load('24px "LudoFont"', "\u265F");
+      console.log("[LUDO] LudoFont Status: " + (faces.length > 0 ? "GELADEN (" + faces[0].status + ")" : "NICHT GELADEN"));
+    } catch (err) {
+      console.log("[LUDO] LudoFont Fehler: " + err);
     }
   }
+
+  const files = new Array("ludo3468.html", "ludo3468.js", "ludofont.ttf", "dice.html", "dice.js");
+  let latestDate = null;
+
+  for (const fileName of files) {
+    try {
+      const info = await inspectRealFile(fileName);
+      if (info.lastModDate && !Number.isNaN(info.lastModDate.getTime())) {
+        if (!latestDate || info.lastModDate > latestDate) {
+          latestDate = info.lastModDate;
+        }
+      }
+      const dateStr = formatFileDate(info.lastModRaw) || (fileName === "ludo3468.html" ? formatFileDate(document.lastModified) : "kein Header");
+      console.log("[LUDO] " + fileName + " -> " + info.bytes + " Bytes | SHA256: " + info.hash + " | Stand: " + dateStr);
+    } catch (err) {
+      console.log("[LUDO] " + fileName + " -> nicht lesbar (" + err + ")");
+    }
+  }
+
   if (latestDate) {
     const versionText = formatShortBuildDate(latestDate);
     if (buildEl) buildEl.textContent = versionText;
     if (lobbyVerEl) lobbyVerEl.textContent = versionText;
+  } else if (isLocalFile) {
+    const localDate = new Date(document.lastModified);
+    const labelText = formatShortBuildDate(localDate) + " (lokal)";
+    if (buildEl) buildEl.textContent = labelText;
+    if (lobbyVerEl) lobbyVerEl.textContent = labelText;
   }
 }
 
@@ -1592,7 +1620,6 @@ function renumberBotNames() {
     }
   });
 }
-
 function renderBoardPreviews() {
   const container = document.getElementById("boardPreviews");
   container.innerHTML = "";
