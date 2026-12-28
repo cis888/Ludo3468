@@ -1463,7 +1463,7 @@ function formatShortBuildDate(dateObj) {
     hour: "2-digit",
     minute: "2-digit"
   });
-  return datePart + " · " + timePart;
+  return "Version: " + datePart + " · " + timePart;
 }
 
 function formatFileDate(rawHeader) {
@@ -1482,12 +1482,15 @@ function formatFileDate(rawHeader) {
 
 async function logVersionAndFileDates() {
   const buildEl = document.getElementById("headerBuildTime");
+  const lobbyVerEl = document.getElementById("lobbyVersionTag");
   console.log("[LUDO] Version: " + APP_VERSION);
 
   const files = new Array("ludo3468.html", "ludo3468.js", "ludofont.ttf", "dice.html", "dice.js");
   if (window.location.protocol === "file:") {
     const localDate = new Date(document.lastModified);
-    if (buildEl) buildEl.textContent = formatShortBuildDate(localDate) + " (lokal)";
+    const labelText = formatShortBuildDate(localDate) + " (lokal)";
+    if (buildEl) buildEl.textContent = labelText;
+    if (lobbyVerEl) lobbyVerEl.textContent = labelText;
     console.log("[LUDO] Dateistand (offline): ludo3468.html -> " + formatFileDate(document.lastModified));
     return;
   }
@@ -1508,8 +1511,10 @@ async function logVersionAndFileDates() {
       console.log("[LUDO] " + fileName + " -> unbekannt");
     }
   }
-  if (buildEl && latestDate) {
-    buildEl.textContent = formatShortBuildDate(latestDate);
+  if (latestDate) {
+    const versionText = formatShortBuildDate(latestDate);
+    if (buildEl) buildEl.textContent = versionText;
+    if (lobbyVerEl) lobbyVerEl.textContent = versionText;
   }
 }
 
@@ -1690,4 +1695,3 @@ window.addEventListener("DOMContentLoaded", () => {
     Network.broadcastState();
   });
 });
-

@@ -311,7 +311,24 @@
       overflow-y: auto;
     }
 
+    .modal-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .modal h2 { font-size: 1.15rem; }
+    .lobby-version-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: #181a1f;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
     .board-previews {
@@ -415,7 +432,10 @@
 
   <div class="modal-backdrop" id="lobbyModal">
     <div class="modal">
-      <h2>Spiel einrichten &amp; Lobby</h2>
+      <div class="modal-header-row">
+        <h2>Spiel einrichten &amp; Lobby</h2>
+        <span id="lobbyVersionTag" class="lobby-version-tag"></span>
+      </div>
       <div class="board-previews" id="boardPreviews"></div>
       <div class="room-box" id="onlineBox">
         <span id="roomStatusText">Offline / Lokal bereit</span>
@@ -437,4 +457,3 @@
   </div>
 </body>
 </html>
-
