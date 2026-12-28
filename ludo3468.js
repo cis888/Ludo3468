@@ -1676,7 +1676,7 @@ function initIdlePreviewBoard() {
   syncDiceState();
 }
 
-window.addEventListener("DOMContentLoaded", () => {
+function initLudoApp() {
   SoundManager.init();
   renderBoardPreviews();
   renderLobbySlots();
@@ -1722,4 +1722,10 @@ window.addEventListener("DOMContentLoaded", () => {
     startNewMatch(SelectedBoardCount, LobbySlots);
     Network.broadcastState();
   });
-});
+}
+
+if (document.readyState !== "loading") {
+  initLudoApp();
+} else {
+  window.addEventListener("DOMContentLoaded", initLudoApp);
+}
