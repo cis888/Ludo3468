@@ -2,7 +2,7 @@
 "use strict";
 
 /* ==========================================================================
-   BLOCK 1 / 8: KONFIGURATION, SOUND-MANAGER & BRETT-GEOMETRIE
+   BLOCK 1 / 8: KONFIGURATION, TEXTE, SOUND-MANAGER & BRETT-GEOMETRIE
    ========================================================================== */
 
 const APP_VERSION = "v1.10";
@@ -20,6 +20,22 @@ const PLAYER_PALETTE = new Array(
   { id: 6, name: "SCHWARZ", color: "black",          textColor: "silver",         stroke: "white" },
   { id: 7, name: "GELB",    color: "yellow",         textColor: "yellow",         stroke: "black" }
 );
+
+const GAME_TEXTS = {
+  mustLeaveHouse: (p) => `${p} muss aus dem Haus fahren!`,
+  turnStart:      (p) => `${p} ist am Zug.`,
+  rollAttempt:    (p, val, attempt) => `${p} würfelt ${val} (Versuch ${attempt}/3).`,
+  rollNoMove:     (p, val) => `${p} würfelt ${val} – kein Zug möglich.`,
+  mustClearStart: (p) => `${p} muss vom Start ziehen!`,
+  kicked:         (p, victim) => `${p} hat ${victim} gekickt.`,
+  deployed:       (p) => `${p} fährt aus dem Haus.`,
+  enteredGoal:    (p) => `${p} ist in die Potte eingefahren.`,
+  movedSteps:     (p, steps) => `${p} zieht ${steps} Felder vor.`,
+  winner:         (p) => `\u{1F3C6} ${p} gewinnt!`,
+  timeoutRoll:    (p) => `Zeit abgelaufen: Automatischer Wurf für ${p} ausgeführt!`,
+  timeoutMove:    (p) => `Zeit abgelaufen: Automatischer Zug für ${p} ausgeführt!`,
+  playerLeftBot:  (colorName, oldName) => `${colorName} (${oldName}) ist ausgestiegen – Bot übernimmt!`
+};
 
 const SoundManager = {
   muted: localStorage.getItem("ludo_muted") === "true",
@@ -295,14 +311,14 @@ const TurnTimer = {
     if (!Network.isHostOrLocal()) return;
     if (GameState.currentTurn !== player.slot) return;
 
-    addLog(player.color, "Zeit abgelaufen: Automatischer Zug für " + formatPlayerLabel(player) + " ausgeführt!");
-
     if (GameState.canRoll) {
+      addLog(player.color, GAME_TEXTS.timeoutRoll(formatPlayerLabel(player)));
       const diceFrame = document.getElementById("diceFrame");
       if (diceFrame && diceFrame.contentWindow) {
         diceFrame.contentWindow.postMessage({ type: "TRIGGER_ROLL" }, "*");
       }
     } else if (GameState.validMoves.length > 0) {
+      addLog(player.color, GAME_TEXTS.timeoutMove(formatPlayerLabel(player)));
       BotController.chooseMove(player, GameState.validMoves, 50);
     }
   }
@@ -338,6 +354,7 @@ function addLog(colorObj, message) {
 function formatPlayerLabel(player) {
   return player.color.name + " (" + player.name + ")";
 }
+
 function relToGlobalRing(playerSlot, relSteps) {
   const geo = GameState.geometry;
   const entry = geo.sectors.at(playerSlot).entryIndex;
@@ -468,9 +485,9 @@ function prepareTurn(resetAttempts = true) {
   GameState.isAnimating = false;
 
   if (needsThreeRollAttempts(player) && GameState.rollAttempts === 0) {
-    addLog(player.color, formatPlayerLabel(player) + " muss aus dem Haus fahren!");
+    addLog(player.color, GAME_TEXTS.mustLeaveHouse(formatPlayerLabel(player)));
   } else {
-    addLog(player.color, formatPlayerLabel(player) + " ist am Zug.");
+    addLog(player.color, GAME_TEXTS.turnStart(formatPlayerLabel(player)));
   }
 
   renderPlayersBar();
@@ -505,7 +522,7 @@ function handleDiceRolled(value) {
   if (moves.length === 0) {
     TurnTimer.stop();
     if (needsThreeRollAttempts(player) && GameState.rollAttempts < 3) {
-      addLog(player.color, formatPlayerLabel(player) + " würfelt " + value + " (Versuch " + GameState.rollAttempts + "/3).");
+      addLog(player.color, GAME_TEXTS.rollAttempt(formatPlayerLabel(player), value, GameState.rollAttempts));
       GameState.canRoll = true;
       syncDiceState();
       Network.broadcastState();
@@ -517,7 +534,7 @@ function handleDiceRolled(value) {
       return;
     }
 
-    addLog(player.color, formatPlayerLabel(player) + " würfelt " + value + " – kein Zug möglich.");
+    addLog(player.color, GAME_TEXTS.rollNoMove(formatPlayerLabel(player), value));
     Network.broadcastState();
     setTimeout(() => {
       if (value === 6) {
@@ -531,7 +548,7 @@ function handleDiceRolled(value) {
 
   const isStartClearRequired = moves.some((m) => m.mustClearStart);
   if (isStartClearRequired) {
-    addLog(player.color, formatPlayerLabel(player) + " muss vom Start ziehen!");
+    addLog(player.color, GAME_TEXTS.mustClearStart(formatPlayerLabel(player)));
   }
 
   renderPawns();
@@ -603,16 +620,16 @@ function executeMove(move) {
       const victim = GameState.players.at(move.kicked.playerSlot);
       victim.pawns.splice(move.kicked.pawnIdx, 1, -1);
       SoundManager.play("piece-kick");
-      addLog(player.color, formatPlayerLabel(player) + " hat " + formatPlayerLabel(victim) + " gekickt.");
+      addLog(player.color, GAME_TEXTS.kicked(formatPlayerLabel(player), formatPlayerLabel(victim)));
     } else if (move.action === "deploy") {
       SoundManager.play("piece-deploy");
-      addLog(player.color, formatPlayerLabel(player) + " fährt aus dem Haus.");
+      addLog(player.color, GAME_TEXTS.deployed(formatPlayerLabel(player)));
     } else if (move.action === "goal") {
       SoundManager.play("piece-goal");
-      addLog(player.color, formatPlayerLabel(player) + " ist in die Potte eingefahren.");
+      addLog(player.color, GAME_TEXTS.enteredGoal(formatPlayerLabel(player)));
     } else {
       SoundManager.play("piece-step");
-      addLog(player.color, formatPlayerLabel(player) + " zieht " + GameState.diceValue + " Felder vor.");
+      addLog(player.color, GAME_TEXTS.movedSteps(formatPlayerLabel(player), GameState.diceValue));
     }
 
     renderPlayersBar();
@@ -621,7 +638,7 @@ function executeMove(move) {
     if (countPawnsInGoal(player) === 4) {
       GameState.winnerSlot = player.slot;
       SoundManager.play("player-win");
-      addLog(player.color, "\u{1F3C6} " + formatPlayerLabel(player) + " hat alle Figuren im Ziel und gewinnt!");
+      addLog(player.color, GAME_TEXTS.winner(formatPlayerLabel(player)));
       syncDiceState();
       Network.broadcastState();
       return;
@@ -706,6 +723,7 @@ const BotController = {
     }, delayMs);
   }
 };
+
 
 /* ==========================================================================
    BLOCK 4 / 8: SVG-BRETT-RENDERER, POLYGON-GUIDES & WÜRFELFELD-HIGHLIGHT
@@ -1211,7 +1229,7 @@ const Network = {
       activeSlot.peerId = null;
       activeSlot.name = "Bot " + botNumber + " (" + oldName + ")";
 
-      addLog(activeSlot.color, activeSlot.color.name + " (" + oldName + ") ist ausgestiegen – Bot übernimmt!");
+      addLog(activeSlot.color, GAME_TEXTS.playerLeftBot(activeSlot.color.name, oldName));
       renderPlayersBar();
 
       if (GameState.currentTurn === activeSlot.slot && GameState.winnerSlot === null) {
@@ -1222,6 +1240,7 @@ const Network = {
       this.broadcastState();
     }
   },
+
 
 /* ==========================================================================
    BLOCK 7 / 8: CLIENT-VERBINDUNG & HOST-NACHRICHTEN (INKL. HOST-MIGRATION)

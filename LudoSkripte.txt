@@ -1,0 +1,2906 @@
+=== VERZEICHNISSTRUKTUR === 
+F:\Games\SuperDice\Ludo\aaa.txt
+F:\Games\SuperDice\Ludo\dice.html
+F:\Games\SuperDice\Ludo\dice.js
+F:\Games\SuperDice\Ludo\ludo3468.html
+F:\Games\SuperDice\Ludo\ludo3468.js
+F:\Games\SuperDice\Ludo\ludofont.ttf
+F:\Games\SuperDice\Ludo\Readme.txt
+F:\Games\SuperDice\Ludo\show_ludofont.html
+F:\Games\SuperDice\Ludo\sounds
+F:\Games\SuperDice\Ludo\update_pawn_font.py
+F:\Games\SuperDice\Ludo\sounds\dice-roll.mp3
+F:\Games\SuperDice\Ludo\sounds\dice-six.mp3
+F:\Games\SuperDice\Ludo\sounds\make_ludosounds.py
+F:\Games\SuperDice\Ludo\sounds\piece-deploy.mp3
+F:\Games\SuperDice\Ludo\sounds\piece-goal.mp3
+F:\Games\SuperDice\Ludo\sounds\piece-kick.mp3
+F:\Games\SuperDice\Ludo\sounds\piece-step.mp3
+F:\Games\SuperDice\Ludo\sounds\player-win.mp3
+ 
+======================================== 
+FILE: F:\Games\SuperDice\Ludo\dice.html 
+======================================== 
+<!-- dice.html -->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ludo Würfel</title>
+  <script src="dice.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #diceBtn {
+      width: 68%;
+      height: 68%;
+      border-radius: 18%;
+      border: 3.5px solid var(--accent, orange);
+      background: var(--die-surface, ivory);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      padding: 0;
+    }
+
+    #diceBtn.disabled {
+      cursor: default;
+      opacity: 0.92;
+    }
+
+    #diceBtn.rolling {
+      animation: spinDice 0.45s ease-in-out;
+    }
+
+    @keyframes spinDice {
+      0%   { transform: rotate(0deg) scale(1.06); }
+      50%  { transform: rotate(190deg) scale(0.88); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .die-face {
+      width: 100%;
+      height: 100%;
+      background: var(--die-surface, ivory);
+      border-radius: 14%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 12%;
+      gap: 9%;
+    }
+
+    .pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: black;
+      opacity: 0;
+      transition: opacity 0.08s;
+    }
+
+    .pip.on {
+      opacity: 1;
+    }
+
+    .pip.six-color {
+      background: var(--accent, red);
+    }
+  </style>
+</head>
+<body>
+  <button id="diceBtn" class="disabled" type="button" aria-label="Würfeln">
+    <div class="die-face" id="dieFace">
+      <span class="pip" data-idx="0"></span>
+      <span class="pip" data-idx="1"></span>
+      <span class="pip" data-idx="2"></span>
+      <span class="pip" data-idx="3"></span>
+      <span class="pip" data-idx="4"></span>
+      <span class="pip" data-idx="5"></span>
+      <span class="pip" data-idx="6"></span>
+      <span class="pip" data-idx="7"></span>
+      <span class="pip" data-idx="8"></span>
+    </div>
+  </button>
+</body>
+</html>
+ 
+======================================== 
+FILE: F:\Games\SuperDice\Ludo\ludo3468.html 
+======================================== 
+<!-- ==========================================================================
+     ludo3468.html – BLOCK 1 / 3: KOPF, FONT-KONSTANTE & BASIS-LAYOUT
+     ========================================================================== -->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ludo 3 · 4 · 6 · 8</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x265F;</text></svg>" />
+  <script>
+    const LUDO_FONT_FILE = "ludofont.ttf";
+    if (LUDO_FONT_FILE) {
+      const styleEl = document.createElement("style");
+      styleEl.textContent = `@font-face { font-family: "LudoFont"; src: url("${LUDO_FONT_FILE}") format("truetype"); font-display: block; }`;
+      document.head.appendChild(styleEl);
+    }
+    const peerScript = document.createElement("script");
+    peerScript.src = new Array("https:", "", "unpkg.com", "peerjs@1.5.4", "dist", "peerjs.min.js").join("/");
+    document.head.appendChild(peerScript);
+  </script>
+  <script src="ludo3468.js" defer></script>
+  <style>
+    :root {
+      --bg: #181a1f;
+      --panel: #23262e;
+      --panel-border: #323642;
+      --board-bg: #f6ee9c;
+      --board-border: #c62828;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --board-size: min(94vw, 66dvh, 620px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "LudoFont", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    header {
+      width: var(--board-size);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+    }
+
+    .brand-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .brand { font-weight: 800; font-size: 1rem; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    #turnTimerBadge {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: #181a1f;
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: center;
+    }
+    #turnTimerBadge.urgent {
+      color: #fb7185;
+      border-color: #e11d48;
+    }
+
+    button {
+      font-family: inherit;
+      background: #323746;
+      color: var(--text);
+      border: 1px solid #454c5e;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #3f4557; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button.primary { background: #2563eb; border-color: #3b82f6; }
+    button.primary:hover { background: #1d4ed8; }
+    #soundToggleBtn { font-size: 1.05rem; padding: 5px 9px; min-width: 38px; }
+
+    #playersBar {
+      width: var(--board-size);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 0;
+    }
+
+    .player-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 2px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      opacity: 0.72;
+    }
+    .player-chip.active {
+      opacity: 1;
+      transform: scale(1.04);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+    }
+
+    /* ========================================================================
+       ludo3468.html – BLOCK 2 / 3: SPIELER-PUNKTE, BRETT-SVG & FIGUREN-STYLES
+       ======================================================================== */
+    .player-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.5px solid #000;
+      flex-shrink: 0;
+    }
+
+    .player-score {
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    main {
+      width: var(--board-size);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 14px;
+    }
+
+    .board-wrapper {
+      position: relative;
+      width: var(--board-size);
+      height: var(--board-size);
+      background: var(--board-bg);
+      border: 5px solid var(--board-border);
+      border-radius: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    #boardSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    #diceFrame {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 19%;
+      height: 19%;
+      transform: translate(-50%, -50%);
+      border: none;
+      background: transparent;
+      z-index: 10;
+    }
+
+    .pawn-glyph {
+      font-family: "LudoFont" !important;
+      font-variant-emoji: text;
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-weight: 900;
+      paint-order: stroke fill;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    .pawn-hit {
+      cursor: pointer;
+    }
+
+    .field-bg-blink {
+      animation: fieldBgBlink 0.75s infinite alternate ease-in-out;
+    }
+
+    @keyframes fieldBgBlink {
+      from { fill-opacity: 0.25; }
+      to   { fill-opacity: 0.90; }
+    }
+
+    .log-panel {
+      width: var(--board-size);
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .log-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.85rem;
+    }
+
+    .log-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    #quickRollBtn {
+      font-size: 1rem;
+      padding: 4px 9px;
+      min-width: 36px;
+      border-radius: 8px;
+    }
+
+    .log-latest {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-basis: 100%;
+      min-width: 0;
+    }
+
+    .log-badge {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.5px solid #000;
+      flex-shrink: 0;
+    }
+
+    #logLatestText {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+
+    .log-toggle {
+      color: var(--muted);
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    /* ========================================================================
+       ludo3468.html – BLOCK 3 / 3: LOBBY-MODAL & HTML-STRUKTUR (BODY)
+       ======================================================================== */
+    .log-history {
+      display: none;
+      max-height: 170px;
+      overflow-y: auto;
+      border-top: 1px solid var(--panel-border);
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      color: #d1d5db;
+    }
+    .log-panel.open .log-history { display: block; }
+
+    .log-entry {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .log-entry:last-child { border-bottom: none; }
+
+    .quick-roll-blink {
+      animation: quickRollBlink 0.75s infinite alternate ease-in-out;
+    }
+    @keyframes quickRollBlink {
+      from { opacity: 0.55; }
+      to   { opacity: 1; }
+    }
+
+    .room-header-badge {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #93c5fd;
+      background: #181a1f;
+      border: 1px solid #3b82f6;
+      border-radius: 8px;
+      padding: 4px 9px;
+      letter-spacing: 0.5px;
+    }
+    .room-header-badge.hidden { display: none; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 16, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 50;
+    }
+    .modal-backdrop.hidden { display: none; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 94dvh;
+      overflow-y: auto;
+    }
+
+    .modal-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .modal h2 { font-size: 1.15rem; }
+    .lobby-version-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: #181a1f;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .board-previews {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .preview-card {
+      background: #181a1f;
+      border: 2px solid #323642;
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .preview-card.selected { border-color: var(--accent); background: #1e2536; }
+    .preview-card svg {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--board-bg);
+      border: 2px solid var(--board-border);
+      border-radius: 6px;
+    }
+    .preview-card span { font-size: 0.78rem; font-weight: 700; }
+
+    select, input[type="text"] {
+      background: #181a1f;
+      color: var(--text);
+      border: 1px solid #454c5e;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.88rem;
+    }
+
+    .slot-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .slot-item {
+      display: grid;
+      grid-template-columns: 18px 68px 1fr 112px;
+      align-items: center;
+      gap: 6px;
+      background: #1b1e25;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+    }
+
+    .room-box {
+      background: #181a1f;
+      border: 1px dashed #4b5563;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <div class="brand">&#x265F; LUDO 3·4·6·8</div>
+      <div class="brand-sub" id="headerBuildTime"></div>
+    </div>
+    <span id="headerRoomBadge" class="room-header-badge hidden">Raum: ----</span>
+    <div class="header-actions">
+      <button id="openLobbyBtn">Lobby / Neu</button>
+      <button id="soundToggleBtn" title="Ton an/aus">&#x1F50A;</button>
+    </div>
+  </header>
+
+  <div id="playersBar"></div>
+
+  <main>
+    <div class="board-wrapper">
+      <svg id="boardSvg" viewBox="0 0 1000 1000" aria-label="Ludo Spielbrett"></svg>
+      <iframe id="diceFrame" src="dice.html" title="Würfel"></iframe>
+    </div>
+
+    <section class="log-panel" id="logPanel">
+      <div class="log-header" id="logHeader">
+        <div class="log-controls">
+          <span id="turnTimerBadge" title="Restzeit für den Zug">30s</span>
+          <button id="quickRollBtn" type="button" title="Würfeln">&#x1F3B2;</button>
+          <span class="log-toggle" id="logToggleLabel">&#x25BC; Verlauf (0)</span>
+        </div>
+        <div class="log-latest">
+          <span class="log-badge" id="logLatestBadge"></span>
+          <span id="logLatestText">Willkommen bei Ludo!</span>
+        </div>
+      </div>
+      <div class="log-history" id="logHistory"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="lobbyModal">
+    <div class="modal">
+      <div class="modal-header-row">
+        <h2>Spiel einrichten &amp; Lobby</h2>
+        <span id="lobbyVersionTag" class="lobby-version-tag"></span>
+      </div>
+      <div class="board-previews" id="boardPreviews"></div>
+      <div class="room-box" id="onlineBox">
+        <span id="roomStatusText">Offline / Lokal bereit</span>
+        <div class="row">
+          <button id="hostOnlineBtn">Online-Lobby öffnen</button>
+        </div>
+      </div>
+      <div class="row" id="joinRow">
+        <input type="text" id="joinCodeInput" maxlength="4" inputmode="numeric" placeholder="4-stelliger Code (z.B. 4821)" style="width: 195px;" />
+        <input type="text" id="joinNameInput" placeholder="Dein Name (optional)" style="flex: 1; min-width: 120px;" />
+        <button id="joinOnlineBtn">Beitreten</button>
+      </div>
+      <div class="slot-list" id="slotList"></div>
+      <div class="row" style="justify-content: flex-end; margin-top: 4px;">
+        <button id="closeLobbyBtn">Abbrechen</button>
+        <button id="startGameBtn" class="primary">Spiel starten</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+ 
+======================================== 
+FILE: F:\Games\SuperDice\Ludo\show_ludofont.html 
+======================================== 
+<!-- show_ludofont.html -->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>LudoFont Vorschau (ludofont.ttf)</title>
+  <style>
+    @font-face {
+      font-family: "LudoFontTest";
+      src: url("ludofont.ttf") format("truetype");
+      font-display: block;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #181a1f;
+      color: #f3f4f6;
+      padding: 24px;
+    }
+
+    h1 { font-size: 1.2rem; margin-bottom: 14px; }
+
+    table {
+      width: 100%;
+      max-width: 760px;
+      border-collapse: collapse;
+      background: #23262e;
+      border: 1px solid #323642;
+    }
+
+    th, td {
+      border: 1px solid #323642;
+      padding: 10px 14px;
+      text-align: center;
+    }
+
+    th { background: #2c303b; font-size: 0.85rem; }
+
+    .glyph-custom {
+      font-family: "LudoFontTest", sans-serif;
+      font-size: 2.2rem;
+      color: red;
+    }
+
+    .glyph-system {
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      font-size: 2.2rem;
+      color: #f3f4f6;
+    }
+  </style>
+</head>
+<body>
+  <h1>Prüftabelle: ludofont.ttf vs. Systemschrift</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>Codepoint</th>
+        <th>Bezeichnung</th>
+        <th>ludofont.ttf (LudoFontTest)</th>
+        <th>Systemschrift (Vergleich)</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <script>
+    const ITEMS = new Array(
+      new Array(0x265F, "Spielfigur (Schachbauer)"),
+      new Array(0x1F50A, "Ton an"),
+      new Array(0x1F507, "Ton aus / Stumm"),
+      new Array(0x1F3B2, "Würfel"),
+      new Array(0x1F3C6, "Pokal (Sieg)"),
+      new Array(0x25BC, "Pfeil unten"),
+      new Array(0x25B2, "Pfeil oben")
+    );
+
+    const tbody = document.getElementById("rows");
+    ITEMS.forEach((pair) => {
+      const cp = pair.at(0);
+      const label = pair.at(1);
+      const ch = String.fromCodePoint(cp);
+
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>U+" + cp.toString(16).toUpperCase().padStart(4, "0") + "</td>" +
+        "<td>" + label + "</td>" +
+        "<td class='glyph-custom'>" + ch + "</td>" +
+        "<td class='glyph-system'>" + ch + "</td>";
+      tbody.appendChild(tr);
+    });
+  </script>
+</body>
+</html>
+ 
+======================================== 
+FILE: F:\Games\SuperDice\Ludo\dice.js 
+======================================== 
+// dice.js
+"use strict";
+
+/* ==========================================================================
+   EIGENSTÄNDIGER WÜRFEL FÜR DAS ZENTRIERTE IFRAME (POSTMESSAGE-BRIDGE)
+   ========================================================================== */
+
+const DICE_SURFACE_COLOR = "Khaki";
+
+const PIP_PATTERNS = new Array(
+  null,
+  Array.of(4),
+  Array.of(2, 6),
+  Array.of(2, 4, 6),
+  Array.of(0, 2, 6, 8),
+  Array.of(0, 2, 4, 6, 8),
+  Array.of(0, 2, 3, 5, 6, 8)
+);
+
+const DiceState = {
+  value: 6,
+  interactive: false,
+  isRolling: false,
+  muted: false,
+  accentColor: "red"
+};
+
+function renderFace(num) {
+  const pips = document.querySelectorAll(".pip");
+  const activeIndices = PIP_PATTERNS.at(num) || PIP_PATTERNS.at(1);
+  pips.forEach((pip, idx) => {
+    const isOn = activeIndices.includes(idx);
+    pip.classList.toggle("on", isOn);
+    pip.classList.toggle("six-color", isOn && num === 6);
+  });
+}
+
+function updateButtonVisuals() {
+  const btn = document.getElementById("diceBtn");
+  if (!btn) return;
+  document.documentElement.style.setProperty("--die-surface", DICE_SURFACE_COLOR);
+  document.documentElement.style.setProperty("--accent", DiceState.accentColor);
+  btn.classList.toggle("interactive", DiceState.interactive && !DiceState.isRolling);
+  btn.classList.toggle("disabled", !DiceState.interactive || DiceState.isRolling);
+}
+
+function rollDice(forcedByHost = false) {
+  if (DiceState.isRolling) return;
+  if (!DiceState.interactive && !forcedByHost) return;
+
+  DiceState.isRolling = true;
+  DiceState.interactive = false;
+  updateButtonVisuals();
+
+  const btn = document.getElementById("diceBtn");
+  btn.classList.add("rolling");
+
+  window.parent.postMessage({ type: "DICE_ROLL_START" }, "*");
+
+  let ticks = 0;
+  const maxTicks = 8;
+  const interval = setInterval(() => {
+    ticks += 1;
+    const tempVal = Math.floor(Math.random() * 6) + 1;
+    renderFace(tempVal);
+
+    if (ticks >= maxTicks) {
+      clearInterval(interval);
+      const finalVal = Math.floor(Math.random() * 6) + 1;
+      DiceState.value = finalVal;
+      DiceState.isRolling = false;
+      btn.classList.remove("rolling");
+      renderFace(finalVal);
+      updateButtonVisuals();
+
+      window.parent.postMessage({
+        type: "DICE_ROLLED",
+        value: finalVal
+      }, "*");
+    }
+  }, 55);
+}
+
+window.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type === "SYNC_DICE") {
+    DiceState.interactive = Boolean(data.interactive);
+    if (data.accentColor) DiceState.accentColor = data.accentColor;
+    if (typeof data.muted === "boolean") DiceState.muted = data.muted;
+    updateButtonVisuals();
+  } else if (data.type === "TRIGGER_ROLL") {
+    rollDice(true);
+  } else if (data.type === "SET_MUTED") {
+    DiceState.muted = Boolean(data.muted);
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.documentElement.style.setProperty("--die-surface", DICE_SURFACE_COLOR);
+  renderFace(6);
+  updateButtonVisuals();
+
+  document.getElementById("diceBtn").addEventListener("click", () => {
+    rollDice(false);
+  });
+
+  window.parent.postMessage({ type: "DICE_READY" }, "*");
+});
+ 
+======================================== 
+FILE: F:\Games\SuperDice\Ludo\ludo3468.js 
+======================================== 
+// ludo3468.js
+"use strict";
+
+/* ==========================================================================
+   BLOCK 1 / 8: KONFIGURATION, SOUND-MANAGER & BRETT-GEOMETRIE
+   ========================================================================== */
+
+const APP_VERSION = "v1.10";
+const ShowPolygon = 0; // 1: anzeigen, 0: ausblenden (Default)
+const TURN_TIMEOUT_SEC = 30; // Defaultzeit pro Zug in Sekunden
+const USE_SOUND_FILES = true; // true setzen, sobald MP3s im Ordner sounds/ liegen
+
+const PLAYER_PALETTE = new Array(
+  { id: 0, name: "ROT",     color: "red",            textColor: "red",            stroke: "black" },
+  { id: 1, name: "GRÜN",    color: "MediumSeaGreen", textColor: "MediumSeaGreen", stroke: "black" },
+  { id: 2, name: "ORANGE",  color: "orange",         textColor: "orange",         stroke: "black" },
+  { id: 3, name: "LILA",    color: "Magenta",        textColor: "Magenta",        stroke: "black" },
+  { id: 4, name: "BLAU",    color: "dodgerblue",     textColor: "dodgerblue",     stroke: "black" },
+  { id: 5, name: "SILBER",  color: "silver",         textColor: "silver",         stroke: "black" },
+  { id: 6, name: "SCHWARZ", color: "black",          textColor: "silver",         stroke: "white" },
+  { id: 7, name: "GELB",    color: "yellow",         textColor: "yellow",         stroke: "black" }
+);
+
+const SoundManager = {
+  muted: localStorage.getItem("ludo_muted") === "true",
+  files: {
+    "dice-roll": "sounds/dice-roll.mp3",
+    "dice-six": "sounds/dice-six.mp3",
+    "piece-step": "sounds/piece-step.mp3",
+    "piece-deploy": "sounds/piece-deploy.mp3",
+    "piece-kick": "sounds/piece-kick.mp3",
+    "piece-goal": "sounds/piece-goal.mp3",
+    "player-win": "sounds/player-win.mp3"
+  },
+  activeAudios: new Set(),
+
+  init() {
+    this.updateUI();
+  },
+
+  toggle() {
+    this.setMuted(!this.muted);
+  },
+
+  setMuted(flag) {
+    this.muted = Boolean(flag);
+    localStorage.setItem("ludo_muted", String(this.muted));
+    if (this.muted) {
+      this.activeAudios.forEach((a) => {
+        try {
+          a.pause();
+          a.currentTime = 0;
+        } catch (_) {}
+      });
+      this.activeAudios.clear();
+    }
+    this.updateUI();
+    const diceFrame = document.getElementById("diceFrame");
+    if (diceFrame && diceFrame.contentWindow) {
+      diceFrame.contentWindow.postMessage({ type: "SET_MUTED", muted: this.muted }, "*");
+    }
+  },
+
+  updateUI() {
+    const btn = document.getElementById("soundToggleBtn");
+    if (btn) {
+      btn.textContent = this.muted ? "\u{1F507}" : "\u{1F50A}";
+    }
+  },
+
+  play(eventName, fromRemote = false) {
+    if (!fromRemote && typeof Network !== "undefined" && Network.role === "host") {
+      Network.broadcastSound(eventName);
+    }
+    if (this.muted || !USE_SOUND_FILES) return;
+    const src = Object.prototype.hasOwnProperty.call(this.files, eventName) ? this.files[eventName] : null;
+    if (!src) return;
+    try {
+      const audio = new Audio(src);
+      this.activeAudios.add(audio);
+      audio.addEventListener("ended", () => this.activeAudios.delete(audio));
+      audio.addEventListener("error", () => this.activeAudios.delete(audio));
+      audio.play().catch(() => {});
+    } catch (_) {}
+  }
+};
+
+function buildBoardGeometry(playerCount) {
+  const N = new Array(3, 4, 6, 8).includes(playerCount) ? playerCount : 4;
+  const armLen = N <= 4 ? 6 : 4;
+  const sectorRingLen = armLen * 2 + 2;
+  const totalRing = N * sectorRingLen;
+
+  const alpha = (2 * Math.PI) / N;
+  const halfAlpha = alpha / 2;
+
+  const cornerUnits = 1.0 / Math.tan(halfAlpha);
+  const outerUnits = cornerUnits + armLen;
+
+  const polySides = 3 * N;
+  const beta = (2 * Math.PI) / polySides;
+  const halfBeta = beta / 2;
+  const polyCornerR = outerUnits / Math.cos(halfBeta);
+
+  const baseAngle = N === 3 ? 0 : -Math.PI / 2;
+
+  const rawRot = (ux, uy, angle) => ({
+    x: ux * Math.cos(angle) - uy * Math.sin(angle),
+    y: ux * Math.sin(angle) + uy * Math.cos(angle)
+  });
+
+  const allFieldUnitPts = new Array();
+  for (let s = 0; s < N; s++) {
+    const angle = baseAngle + s * alpha;
+    allFieldUnitPts.push(rawRot(outerUnits, -1.0, angle));
+    allFieldUnitPts.push(rawRot(outerUnits,  0.0, angle));
+    allFieldUnitPts.push(rawRot(outerUnits,  1.0, angle));
+    allFieldUnitPts.push(rawRot(outerUnits,       2.1, angle));
+    allFieldUnitPts.push(rawRot(outerUnits,       3.1, angle));
+    allFieldUnitPts.push(rawRot(outerUnits - 1.0, 2.1, angle));
+    allFieldUnitPts.push(rawRot(outerUnits - 1.0, 3.1, angle));
+  }
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  allFieldUnitPts.forEach((p) => {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  });
+
+  const radiusFactor = N === 3 ? 0.41 : (N === 4 ? 0.40 : (N === 6 ? 0.36 : 0.33));
+  const maxSpan = Math.max(maxX - minX, maxY - minY);
+
+  const d = (1000 - 28) / (maxSpan + 2 * radiusFactor);
+  const fieldRadius = d * radiusFactor;
+
+  const centerX = 500 - ((minX + maxX) / 2) * d;
+  const centerY = 500 - ((minY + maxY) / 2) * d;
+
+  const rot = (ux, uy, angle) => ({
+    x: centerX + (ux * Math.cos(angle) - uy * Math.sin(angle)) * d,
+    y: centerY + (ux * Math.sin(angle) + uy * Math.cos(angle)) * d
+  });
+
+  const polyUnitVertices = new Array();
+  for (let k = 0; k < polySides; k++) {
+    const vAngle = baseAngle - halfBeta + k * beta;
+    polyUnitVertices.push({
+      x: centerX + polyCornerR * Math.cos(vAngle) * d,
+      y: centerY + polyCornerR * Math.sin(vAngle) * d
+    });
+  }
+
+  const ring = new Array();
+  const sectors = new Array();
+
+  for (let s = 0; s < N; s++) {
+    const angle = baseAngle + s * alpha;
+
+    for (let i = 1; i <= armLen; i++) {
+      const pt = rot(cornerUnits + i, -1.0, angle);
+      ring.push({ index: ring.length, x: pt.x, y: pt.y, isStartOf: null });
+    }
+
+    const tipMid = rot(outerUnits, 0, angle);
+    ring.push({ index: ring.length, x: tipMid.x, y: tipMid.y, isStartOf: null });
+
+    const startPt = rot(outerUnits, 1.0, angle);
+    const entryIndex = ring.length;
+    ring.push({ index: entryIndex, x: startPt.x, y: startPt.y, isStartOf: s });
+
+    for (let i = 1; i <= armLen; i++) {
+      const pt = rot(outerUnits - i, 1.0, angle);
+      ring.push({ index: ring.length, x: pt.x, y: pt.y, isStartOf: null });
+    }
+
+    const goals = new Array();
+    for (let g = 0; g < 4; g++) {
+      const pt = rot(outerUnits - (g + 1), 0, angle);
+      goals.push({ step: g, x: pt.x, y: pt.y });
+    }
+
+    const depotOffsets = new Array(
+      new Array(outerUnits,       2.1),
+      new Array(outerUnits,       3.1),
+      new Array(outerUnits - 1.0, 2.1),
+      new Array(outerUnits - 1.0, 3.1)
+    );
+    const depot = depotOffsets.map((pair, idx) => {
+      const pt = rot(pair.at(0), pair.at(1), angle);
+      return { slot: idx, x: pt.x, y: pt.y };
+    });
+
+    const arrowFrom = rot(outerUnits - 0.15, 1.55, angle);
+    const arrowTo = rot(outerUnits - 1.05, 1.55, angle);
+
+    sectors.push({
+      sectorIndex: s,
+      angle,
+      entryIndex,
+      goals,
+      depot,
+      arrow: { x1: arrowFrom.x, y1: arrowFrom.y, x2: arrowTo.x, y2: arrowTo.y }
+    });
+  }
+
+  let minCenterDist = Infinity;
+  ring.forEach((c) => {
+    const dist = Math.hypot(c.x - centerX, c.y - centerY);
+    if (dist < minCenterDist) minCenterDist = dist;
+  });
+  sectors.forEach((sec) => {
+    sec.goals.forEach((g) => {
+      const dist = Math.hypot(g.x - centerX, g.y - centerY);
+      if (dist < minCenterDist) minCenterDist = dist;
+    });
+  });
+  const diceCircleRadius = Math.max(36, minCenterDist - fieldRadius - 2);
+
+  return {
+    playerCount: N,
+    armLen,
+    sectorRingLen,
+    totalRing,
+    fieldRadius,
+    diceCircleRadius,
+    diceCenter: { x: centerX, y: centerY },
+    polygonVertices: polyUnitVertices,
+    ring,
+    sectors
+  };
+}
+
+/* ==========================================================================
+   BLOCK 2 / 8: SPIELZUSTAND, 30S-TIMER & ZUGREGEL-BERECHNUNG
+   ========================================================================== */
+
+const STEP_DELAY_MS = 165;
+
+const GameState = {
+  boardCount: 4,
+  geometry: null,
+  players: new Array(),
+  currentTurn: 0,
+  diceValue: null,
+  rollAttempts: 0,
+  canRoll: true,
+  isAnimating: false,
+  validMoves: new Array(),
+  logs: new Array(),
+  winnerSlot: null
+};
+
+const TurnTimer = {
+  intervalId: null,
+  remainingSec: TURN_TIMEOUT_SEC,
+
+  stop() {
+    if (this.intervalId !== null) {
+      clearInterval(this.intervalId);
+      this.intervalId = null;
+    }
+  },
+
+  updateUI() {
+    const badge = document.getElementById("turnTimerBadge");
+    if (!badge) return;
+    badge.textContent = this.remainingSec + "s";
+    badge.classList.toggle("urgent", this.remainingSec <= 5 && this.intervalId !== null);
+  },
+
+  start(player) {
+    this.stop();
+    this.remainingSec = TURN_TIMEOUT_SEC;
+    this.updateUI();
+
+    if (!player || player.type === "bot" || player.type === "empty" || GameState.winnerSlot !== null) {
+      return;
+    }
+
+    this.intervalId = setInterval(() => {
+      if (GameState.isAnimating || GameState.winnerSlot !== null) return;
+      this.remainingSec -= 1;
+      this.updateUI();
+
+      if (this.remainingSec <= 0) {
+        this.stop();
+        this.onTimeout(player);
+      }
+    }, 1000);
+  },
+
+  onTimeout(player) {
+    if (!Network.isHostOrLocal()) return;
+    if (GameState.currentTurn !== player.slot) return;
+
+    addLog(player.color, "Zeit abgelaufen: Automatischer Zug für " + formatPlayerLabel(player) + " ausgeführt!");
+
+    if (GameState.canRoll) {
+      const diceFrame = document.getElementById("diceFrame");
+      if (diceFrame && diceFrame.contentWindow) {
+        diceFrame.contentWindow.postMessage({ type: "TRIGGER_ROLL" }, "*");
+      }
+    } else if (GameState.validMoves.length > 0) {
+      BotController.chooseMove(player, GameState.validMoves, 50);
+    }
+  }
+};
+
+function createDefaultSlots(count) {
+  const selectedColors = PLAYER_PALETTE.slice(0, count);
+  let botCounter = 0;
+  return selectedColors.map((colorObj, slot) => {
+    const isBot = slot >= 2;
+    if (isBot) botCounter += 1;
+    return {
+      slot,
+      color: colorObj,
+      name: isBot ? "Bot " + botCounter : "Spieler " + (slot + 1),
+      type: isBot ? "bot" : "human-local",
+      peerId: null,
+      pawns: new Array(-1, -1, -1, -1)
+    };
+  });
+}
+
+function addLog(colorObj, message) {
+  const entry = {
+    color: colorObj || { color: "gray", textColor: "gray", name: "INFO" },
+    text: message,
+    time: new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
+  };
+  GameState.logs.unshift(entry);
+  renderLogs();
+}
+
+function formatPlayerLabel(player) {
+  return player.color.name + " (" + player.name + ")";
+}
+function relToGlobalRing(playerSlot, relSteps) {
+  const geo = GameState.geometry;
+  const entry = geo.sectors.at(playerSlot).entryIndex;
+  return (entry + relSteps) % geo.totalRing;
+}
+
+function areAllPawnsInHouse(player) {
+  return player.pawns.every((pos) => pos === -1);
+}
+
+function needsThreeRollAttempts(player) {
+  const totalRing = GameState.geometry.totalRing;
+  const hasHousePawn = player.pawns.some((pos) => pos === -1);
+  const hasTrackPawn = player.pawns.some((pos) => pos >= 0 && pos < totalRing);
+  return hasHousePawn && !hasTrackPawn;
+}
+
+function countPawnsInGoal(player) {
+  const totalRing = GameState.geometry.totalRing;
+  return player.pawns.filter((pos) => pos >= totalRing).length;
+}
+
+function findOpponentAtGlobalRing(ownSlot, globalIdx) {
+  const totalRing = GameState.geometry.totalRing;
+  for (const p of GameState.players) {
+    if (p.type === "empty" || p.slot === ownSlot) continue;
+    for (let i = 0; i < 4; i++) {
+      const pos = p.pawns.at(i);
+      if (pos >= 0 && pos < totalRing) {
+        if (relToGlobalRing(p.slot, pos) === globalIdx) {
+          return { playerSlot: p.slot, pawnIdx: i };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function computeValidMoves(player, dice) {
+  const totalRing = GameState.geometry.totalRing;
+  const maxGoalPos = totalRing + 3;
+  const moves = new Array();
+
+  const ownOccupied = new Set(player.pawns.filter((p) => p >= 0));
+  const pawnOnStartIdx = player.pawns.findIndex((p) => p === 0);
+  const hasHousePawn = player.pawns.some((p) => p === -1);
+
+  if (dice === 6 && hasHousePawn && pawnOnStartIdx === -1) {
+    const housePawnIdx = player.pawns.findIndex((p) => p === -1);
+    const startGlobal = relToGlobalRing(player.slot, 0);
+    const kicked = findOpponentAtGlobalRing(player.slot, startGlobal);
+    moves.push({ pawnIdx: housePawnIdx, fromPos: -1, toPos: 0, action: "deploy", kicked, mustClearStart: false });
+    return moves;
+  }
+
+  player.pawns.forEach((pos, idx) => {
+    if (pos === -1) return;
+    const target = pos + dice;
+    if (target > maxGoalPos) return;
+    if (ownOccupied.has(target)) return;
+
+    let kicked = null;
+    if (target < totalRing) {
+      const targetGlobal = relToGlobalRing(player.slot, target);
+      kicked = findOpponentAtGlobalRing(player.slot, targetGlobal);
+    }
+
+    const entersGoalNow = pos < totalRing && target >= totalRing;
+
+    moves.push({
+      pawnIdx: idx,
+      fromPos: pos,
+      toPos: target,
+      action: entersGoalNow ? "goal" : "move",
+      kicked,
+      mustClearStart: false
+    });
+  });
+
+  if (pawnOnStartIdx !== -1 && hasHousePawn) {
+    const clearStartMoves = moves.filter((m) => m.pawnIdx === pawnOnStartIdx);
+    if (clearStartMoves.length > 0) {
+      clearStartMoves.forEach((m) => { m.mustClearStart = true; });
+      return clearStartMoves;
+    }
+  }
+
+  return moves;
+}
+
+/* ==========================================================================
+   BLOCK 3 / 8: ZUGABLAUF, SCHRITT-ANIMATION & BOT-CONTROLLER
+   ========================================================================== */
+
+function startNewMatch(boardCount, configuredPlayers) {
+  TurnTimer.stop();
+  BotController.clearTimers();
+  GameState.boardCount = boardCount;
+  GameState.geometry = buildBoardGeometry(boardCount);
+  GameState.players = configuredPlayers.map((p) => ({
+    ...p,
+    pawns: new Array(-1, -1, -1, -1)
+  }));
+  GameState.logs = new Array();
+  GameState.winnerSlot = null;
+  GameState.isAnimating = false;
+
+  const firstActive = GameState.players.find((p) => p.type !== "empty");
+  GameState.currentTurn = firstActive ? firstActive.slot : 0;
+
+  renderBoard();
+  renderPlayersBar();
+  prepareTurn(true);
+}
+
+function prepareTurn(resetAttempts = true) {
+  const player = GameState.players.at(GameState.currentTurn);
+  if (!player || player.type === "empty") {
+    advanceToNextPlayer();
+    return;
+  }
+
+  BotController.clearTimers();
+  if (resetAttempts) GameState.rollAttempts = 0;
+  GameState.diceValue = null;
+  GameState.validMoves = new Array();
+  GameState.canRoll = true;
+  GameState.isAnimating = false;
+
+  if (needsThreeRollAttempts(player) && GameState.rollAttempts === 0) {
+    addLog(player.color, formatPlayerLabel(player) + " muss aus dem Haus fahren!");
+  } else {
+    addLog(player.color, formatPlayerLabel(player) + " ist am Zug.");
+  }
+
+  renderPlayersBar();
+  renderPawns();
+  syncDiceState();
+  Network.broadcastState();
+
+  if (player.type === "bot") {
+    TurnTimer.stop();
+    if (Network.isHostOrLocal()) {
+      BotController.onTurnStart(player);
+    }
+  } else {
+    TurnTimer.start(player);
+  }
+}
+
+function handleDiceRolled(value) {
+  const player = GameState.players.at(GameState.currentTurn);
+  if (!player || !GameState.canRoll || GameState.isAnimating || GameState.winnerSlot !== null) return;
+
+  BotController.clearTimers();
+  GameState.canRoll = false;
+  GameState.diceValue = value;
+  GameState.rollAttempts += 1;
+
+  if (value === 6) SoundManager.play("dice-six");
+
+  const moves = computeValidMoves(player, value);
+  GameState.validMoves = moves;
+
+  if (moves.length === 0) {
+    TurnTimer.stop();
+    if (needsThreeRollAttempts(player) && GameState.rollAttempts < 3) {
+      addLog(player.color, formatPlayerLabel(player) + " würfelt " + value + " (Versuch " + GameState.rollAttempts + "/3).");
+      GameState.canRoll = true;
+      syncDiceState();
+      Network.broadcastState();
+      if (player.type === "bot") {
+        if (Network.isHostOrLocal()) BotController.onTurnStart(player);
+      } else {
+        TurnTimer.start(player);
+      }
+      return;
+    }
+
+    addLog(player.color, formatPlayerLabel(player) + " würfelt " + value + " – kein Zug möglich.");
+    Network.broadcastState();
+    setTimeout(() => {
+      if (value === 6) {
+        prepareTurn(false);
+      } else {
+        advanceToNextPlayer();
+      }
+    }, 650);
+    return;
+  }
+
+  const isStartClearRequired = moves.some((m) => m.mustClearStart);
+  if (isStartClearRequired) {
+    addLog(player.color, formatPlayerLabel(player) + " muss vom Start ziehen!");
+  }
+
+  renderPawns();
+  syncDiceState();
+  Network.broadcastState();
+
+  if (player.type === "bot") {
+    TurnTimer.stop();
+    if (Network.isHostOrLocal()) {
+      BotController.chooseMove(player, moves);
+    }
+  } else {
+    TurnTimer.start(player);
+    const isDeployMove = moves.length === 1 && moves.at(0).action === "deploy";
+    if (isDeployMove) {
+      setTimeout(() => executeMove(moves.at(0)), 420);
+    }
+  }
+}
+
+function executeMove(move) {
+  const player = GameState.players.at(GameState.currentTurn);
+  if (!player || GameState.isAnimating) return;
+
+  if (!Network.isHostOrLocal()) {
+    if (!isLocalControlled(player)) return;
+    GameState.validMoves = new Array();
+    renderPawns();
+    Network.sendToHost({ type: "CLIENT_MOVE", move });
+    return;
+  }
+
+  TurnTimer.stop();
+  BotController.clearTimers();
+  GameState.validMoves = new Array();
+  GameState.isAnimating = true;
+  renderPawns();
+  syncDiceState();
+
+  const steps = new Array();
+  if (move.action === "deploy") {
+    steps.push(0);
+  } else {
+    for (let pos = move.fromPos + 1; pos <= move.toPos; pos++) {
+      steps.push(pos);
+    }
+  }
+
+  let stepIdx = 0;
+
+  const advanceStep = () => {
+    const currentPos = steps.at(stepIdx);
+    player.pawns.splice(move.pawnIdx, 1, currentPos);
+    renderPawns();
+    Network.broadcastState();
+
+    const isLastStep = stepIdx === steps.length - 1;
+
+    if (!isLastStep) {
+      SoundManager.play("piece-step");
+      stepIdx += 1;
+      setTimeout(advanceStep, STEP_DELAY_MS);
+      return;
+    }
+
+    GameState.isAnimating = false;
+
+    if (move.kicked) {
+      const victim = GameState.players.at(move.kicked.playerSlot);
+      victim.pawns.splice(move.kicked.pawnIdx, 1, -1);
+      SoundManager.play("piece-kick");
+      addLog(player.color, formatPlayerLabel(player) + " hat " + formatPlayerLabel(victim) + " gekickt.");
+    } else if (move.action === "deploy") {
+      SoundManager.play("piece-deploy");
+      addLog(player.color, formatPlayerLabel(player) + " fährt aus dem Haus.");
+    } else if (move.action === "goal") {
+      SoundManager.play("piece-goal");
+      addLog(player.color, formatPlayerLabel(player) + " ist in die Potte eingefahren.");
+    } else {
+      SoundManager.play("piece-step");
+      addLog(player.color, formatPlayerLabel(player) + " zieht " + GameState.diceValue + " Felder vor.");
+    }
+
+    renderPlayersBar();
+    renderPawns();
+
+    if (countPawnsInGoal(player) === 4) {
+      GameState.winnerSlot = player.slot;
+      SoundManager.play("player-win");
+      addLog(player.color, "\u{1F3C6} " + formatPlayerLabel(player) + " hat alle Figuren im Ziel und gewinnt!");
+      syncDiceState();
+      Network.broadcastState();
+      return;
+    }
+
+    if (GameState.diceValue === 6) {
+      prepareTurn(false);
+    } else {
+      advanceToNextPlayer();
+    }
+
+    Network.broadcastState();
+  };
+
+  advanceStep();
+}
+
+function advanceToNextPlayer() {
+  const N = GameState.players.length;
+  for (let step = 1; step <= N; step++) {
+    const nextIdx = (GameState.currentTurn + step) % N;
+    if (GameState.players.at(nextIdx).type !== "empty") {
+      GameState.currentTurn = nextIdx;
+      prepareTurn(true);
+      return;
+    }
+  }
+}
+
+const BotController = {
+  rollTimerId: null,
+  fallbackTimerId: null,
+  moveTimerId: null,
+
+  clearTimers() {
+    if (this.rollTimerId !== null) {
+      clearTimeout(this.rollTimerId);
+      this.rollTimerId = null;
+    }
+    if (this.fallbackTimerId !== null) {
+      clearTimeout(this.fallbackTimerId);
+      this.fallbackTimerId = null;
+    }
+    if (this.moveTimerId !== null) {
+      clearTimeout(this.moveTimerId);
+      this.moveTimerId = null;
+    }
+  },
+
+  onTurnStart(botPlayer) {
+    this.clearTimers();
+    const expectedAttempt = GameState.rollAttempts;
+    this.rollTimerId = setTimeout(() => {
+      this.rollTimerId = null;
+      if (GameState.currentTurn !== botPlayer.slot || !GameState.canRoll || GameState.isAnimating) return;
+      if (GameState.rollAttempts !== expectedAttempt) return;
+
+      const diceFrame = document.getElementById("diceFrame");
+      if (diceFrame && diceFrame.contentWindow) {
+        diceFrame.contentWindow.postMessage({ type: "TRIGGER_ROLL" }, "*");
+      }
+      this.fallbackTimerId = setTimeout(() => {
+        this.fallbackTimerId = null;
+        if (GameState.currentTurn === botPlayer.slot && GameState.canRoll && !GameState.isAnimating && GameState.rollAttempts === expectedAttempt) {
+          handleDiceRolled(Math.floor(Math.random() * 6) + 1);
+        }
+      }, 2200);
+    }, 650);
+  },
+
+  chooseMove(botPlayer, moves, delayMs = 650) {
+    this.clearTimers();
+    this.moveTimerId = setTimeout(() => {
+      this.moveTimerId = null;
+      if (GameState.currentTurn !== botPlayer.slot || GameState.validMoves.length === 0 || GameState.isAnimating) return;
+      const best =
+        moves.find((m) => m.kicked) ||
+        moves.find((m) => m.action === "deploy") ||
+        moves.find((m) => m.action === "goal") ||
+        moves.at(0);
+      executeMove(best);
+    }, delayMs);
+  }
+};
+
+/* ==========================================================================
+   BLOCK 4 / 8: SVG-BRETT-RENDERER, POLYGON-GUIDES & WÜRFELFELD-HIGHLIGHT
+   ========================================================================== */
+
+const SVG_NS = new Array("http:", "", "www.w3.org", "2000", "svg").join("/");
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const pair of Object.entries(attrs)) {
+    el.setAttribute(pair.at(0), pair.at(1));
+  }
+  return el;
+}
+
+function drawDirectionArrow(parent, x1, y1, x2, y2, color) {
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const headLen = 11;
+  const spread = Math.PI / 6;
+
+  parent.appendChild(svgEl("line", {
+    x1, y1, x2, y2,
+    stroke: color,
+    "stroke-width": 4,
+    "stroke-linecap": "round"
+  }));
+
+  const p1x = x2 - headLen * Math.cos(angle - spread);
+  const p1y = y2 - headLen * Math.sin(angle - spread);
+  const p2x = x2 - headLen * Math.cos(angle + spread);
+  const p2y = y2 - headLen * Math.sin(angle + spread);
+
+  parent.appendChild(svgEl("polygon", {
+    points: x2 + "," + y2 + " " + p1x + "," + p1y + " " + p2x + "," + p2y,
+    fill: color
+  }));
+}
+
+function updateDiceFieldHighlight() {
+  const diceBg = document.getElementById("diceFieldBg");
+  if (!diceBg) return;
+  const activePlayer = GameState.players.at(GameState.currentTurn);
+  const shouldBlink = Boolean(
+    activePlayer &&
+    GameState.canRoll &&
+    !GameState.isAnimating &&
+    GameState.winnerSlot === null
+  );
+
+  if (shouldBlink) {
+    diceBg.setAttribute("fill", activePlayer.color.color);
+    diceBg.classList.add("field-bg-blink");
+  } else {
+    diceBg.setAttribute("fill", "white");
+    diceBg.setAttribute("fill-opacity", "0.72");
+    diceBg.classList.remove("field-bg-blink");
+  }
+}
+
+function drawGeometryIntoSvg(svg, geo, playersList, isMini = false) {
+  svg.innerHTML = "";
+  const layerGuides = svgEl("g", { id: isMini ? "" : "layer-guides" });
+  const layerLines = svgEl("g", { id: isMini ? "" : "layer-lines" });
+  const layerFields = svgEl("g", { id: isMini ? "" : "layer-fields" });
+  svg.append(layerGuides, layerLines, layerFields);
+
+  if (!isMini) {
+    svg.appendChild(svgEl("g", { id: "layer-pawns" }));
+  }
+
+  if (ShowPolygon === 1 && geo.polygonVertices && geo.polygonVertices.length > 0) {
+    const ptsAttr = geo.polygonVertices.map((v) => v.x + "," + v.y).join(" ");
+    layerGuides.appendChild(svgEl("polygon", {
+      points: ptsAttr,
+      fill: "none",
+      stroke: "purple",
+      "stroke-width": isMini ? 4 : 3,
+      "stroke-dasharray": isMini ? "8 5" : "10 6",
+      opacity: "0.75"
+    }));
+  }
+
+  const cx = geo.diceCenter ? geo.diceCenter.x : 500;
+  const cy = geo.diceCenter ? geo.diceCenter.y : 500;
+
+  if (!isMini && geo.diceCircleRadius) {
+    layerLines.appendChild(svgEl("circle", {
+      id: "diceFieldBg",
+      cx,
+      cy,
+      r: geo.diceCircleRadius,
+      fill: "white",
+      "fill-opacity": "0.72",
+      stroke: "black",
+      "stroke-width": 2.5,
+      "stroke-dasharray": "6 4"
+    }));
+    const diceFrame = document.getElementById("diceFrame");
+    if (diceFrame) {
+      const pct = ((geo.diceCircleRadius * 2.0) / 1000) * 100;
+      diceFrame.style.left = ((cx / 1000) * 100) + "%";
+      diceFrame.style.top = ((cy / 1000) * 100) + "%";
+      diceFrame.style.width = pct + "%";
+      diceFrame.style.height = pct + "%";
+    }
+  }
+
+  const r = geo.fieldRadius;
+  const lineW = isMini ? 5 : 3.5;
+
+  for (let i = 0; i < geo.totalRing; i++) {
+    const a = geo.ring.at(i);
+    const b = geo.ring.at((i + 1) % geo.totalRing);
+    layerLines.appendChild(svgEl("line", {
+      x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+      stroke: "black", "stroke-width": lineW
+    }));
+  }
+
+  geo.sectors.forEach((sec, sIdx) => {
+    const pColor = playersList.at(sIdx).color.color;
+    for (let g = 0; g < sec.goals.length - 1; g++) {
+      const a = sec.goals.at(g);
+      const b = sec.goals.at(g + 1);
+      layerLines.appendChild(svgEl("line", {
+        x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+        stroke: "black", "stroke-width": lineW * 0.85
+      }));
+    }
+
+    if (!isMini) {
+      drawDirectionArrow(
+        layerLines,
+        sec.arrow.x1,
+        sec.arrow.y1,
+        sec.arrow.x2,
+        sec.arrow.y2,
+        pColor
+      );
+    }
+  });
+
+  geo.ring.forEach((cell) => {
+    const isStart = cell.isStartOf !== null;
+    const fill = isStart ? playersList.at(cell.isStartOf).color.color : "white";
+    layerFields.appendChild(svgEl("circle", {
+      cx: cell.x, cy: cell.y,
+      r: isStart ? r * 1.08 : r,
+      fill,
+      stroke: "black",
+      "stroke-width": isMini ? 3 : (isStart ? 3.5 : 2.5)
+    }));
+  });
+
+  geo.sectors.forEach((sec, sIdx) => {
+    const pColor = playersList.at(sIdx).color.color;
+    sec.goals.forEach((gCell) => {
+      layerFields.appendChild(svgEl("circle", {
+        cx: gCell.x, cy: gCell.y, r: r * 0.96,
+        fill: pColor, stroke: "black", "stroke-width": isMini ? 3 : 2.5
+      }));
+    });
+    sec.depot.forEach((dCell) => {
+      layerFields.appendChild(svgEl("circle", {
+        cx: dCell.x, cy: dCell.y, r: r * 0.98,
+        fill: pColor, stroke: "black", "stroke-width": isMini ? 3 : 2.5
+      }));
+    });
+  });
+
+  if (!isMini) {
+    updateDiceFieldHighlight();
+  }
+}
+
+function renderBoard() {
+  const svg = document.getElementById("boardSvg");
+  drawGeometryIntoSvg(svg, GameState.geometry, GameState.players, false);
+  renderPawns();
+}
+
+/* ==========================================================================
+   BLOCK 5 / 8: FIGUREN-RENDERER, SPIELERLEISTE & PROTOKOLL-ANZEIGE
+   ========================================================================== */
+
+function getPawnCoordinates(playerSlot, pawnIdx, pos) {
+  const geo = GameState.geometry;
+  const sec = geo.sectors.at(playerSlot);
+  if (pos === -1) return sec.depot.at(pawnIdx);
+  if (pos >= geo.totalRing) return sec.goals.at(pos - geo.totalRing);
+  return geo.ring.at(relToGlobalRing(playerSlot, pos));
+}
+
+function renderPawns() {
+  const layerPawns = document.getElementById("layer-pawns");
+  if (!layerPawns || !GameState.geometry) return;
+  layerPawns.innerHTML = "";
+
+  const r = GameState.geometry.fieldRadius;
+  const totalRing = GameState.geometry.totalRing;
+  const fontSize = Math.round(r * 1.95);
+  const baseStrokeW = Math.max(2, r * 0.13);
+  const glyphY = -r * 0.125;
+  const activePlayer = GameState.players.at(GameState.currentTurn);
+  const canInteract = activePlayer && isLocalControlled(activePlayer) && !GameState.isAnimating;
+
+  GameState.players.forEach((player) => {
+    if (player.type === "empty") return;
+
+    player.pawns.forEach((pos, pawnIdx) => {
+      const coord = getPawnCoordinates(player.slot, pawnIdx, pos);
+      const isColoredField = pos <= 0 || pos >= totalRing;
+      const move = canInteract && player.slot === GameState.currentTurn
+        ? GameState.validMoves.find((m) => m.pawnIdx === pawnIdx)
+        : null;
+
+      const group = svgEl("g", {
+        transform: "translate(" + coord.x + ", " + coord.y + ")",
+        class: move ? "pawn-hit" : ""
+      });
+
+      if (move) {
+        group.appendChild(svgEl("circle", {
+          cx: 0,
+          cy: 0,
+          r: r * 0.96,
+          fill: "gold",
+          stroke: "black",
+          "stroke-width": 2.5,
+          class: "field-bg-blink"
+        }));
+        group.addEventListener("click", () => executeMove(move));
+      }
+
+      if (isColoredField) {
+        const isLightColor = player.color.color === "yellow" || player.color.color === "silver";
+        const haloGlyph = svgEl("text", {
+          x: 0,
+          y: glyphY,
+          "font-size": fontSize,
+          fill: "none",
+          stroke: isLightColor ? "black" : "white",
+          "stroke-width": baseStrokeW * 2.35,
+          "stroke-opacity": "0.92",
+          class: "pawn-glyph"
+        });
+        haloGlyph.textContent = "\u{265F}";
+        group.appendChild(haloGlyph);
+      }
+
+      const glyph = svgEl("text", {
+        x: 0,
+        y: glyphY,
+        "font-size": fontSize,
+        fill: player.color.color,
+        stroke: player.color.stroke,
+        "stroke-width": baseStrokeW,
+        class: "pawn-glyph"
+      });
+      glyph.textContent = "\u{265F}";
+
+      group.appendChild(glyph);
+      layerPawns.appendChild(group);
+    });
+  });
+
+  updateDiceFieldHighlight();
+}
+
+function renderPlayersBar() {
+  const bar = document.getElementById("playersBar");
+  bar.innerHTML = "";
+  GameState.players.forEach((p) => {
+    if (p.type === "empty") return;
+    const chip = document.createElement("div");
+    chip.className = "player-chip" + (p.slot === GameState.currentTurn ? " active" : "");
+    chip.style.borderColor = p.slot === GameState.currentTurn ? p.color.color : "dimgray";
+
+    const dot = document.createElement("span");
+    dot.className = "player-dot";
+    dot.style.background = p.color.color;
+
+    const label = document.createElement("span");
+    label.textContent = p.name;
+
+    const score = document.createElement("span");
+    score.className = "player-score";
+    const inGoal = GameState.geometry ? countPawnsInGoal(p) : 0;
+    score.textContent = inGoal + "/4";
+
+    chip.append(dot, label, score);
+    bar.appendChild(chip);
+  });
+}
+
+function appendColorizedLogText(container, text) {
+  container.innerHTML = "";
+  const colorMap = new Map();
+  PLAYER_PALETTE.forEach((c) => colorMap.set(c.name, c.textColor || c.color));
+
+  const namesPattern = PLAYER_PALETTE.map((c) => c.name).join("|");
+  const regex = new RegExp("\\b(" + namesPattern + ")\\b", "g");
+
+  let lastIndex = 0;
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+    }
+    const word = match.at(1);
+    const span = document.createElement("strong");
+    span.textContent = word;
+    span.style.color = colorMap.get(word) || "white";
+    container.appendChild(span);
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    container.appendChild(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+function renderLogs() {
+  const latestText = document.getElementById("logLatestText");
+  const latestBadge = document.getElementById("logLatestBadge");
+  const toggleLabel = document.getElementById("logToggleLabel");
+  const history = document.getElementById("logHistory");
+  const panel = document.getElementById("logPanel");
+
+  if (GameState.logs.length === 0) return;
+
+  const top = GameState.logs.at(0);
+  appendColorizedLogText(latestText, top.text);
+  latestBadge.style.background = top.color.color;
+
+  const isOpen = panel.classList.contains("open");
+  const arrowChar = isOpen ? "\u{25B2}" : "\u{25BC}";
+  toggleLabel.textContent = arrowChar + " Verlauf (" + GameState.logs.length + ")";
+
+  history.innerHTML = "";
+  GameState.logs.forEach((entry) => {
+    const row = document.createElement("div");
+    row.className = "log-entry";
+
+    const badge = document.createElement("span");
+    badge.className = "log-badge";
+    badge.style.background = entry.color.color;
+
+    const txt = document.createElement("span");
+    appendColorizedLogText(txt, "[" + entry.time + "] " + entry.text);
+
+    row.append(badge, txt);
+    history.appendChild(row);
+  });
+}
+
+
+/* ==========================================================================
+   BLOCK 6 / 8: WÜRFEL-BRIDGE & P2P-NETZWERK (4-STELLIGER RAUM-CODE)
+   ========================================================================== */
+
+function isLocalControlled(player) {
+  if (!player) return false;
+  if (Network.role === "client" || Network.hostConn !== null) {
+    return Boolean(Network.myPeerId && player.type === "human-remote" && player.peerId === Network.myPeerId);
+  }
+  if (player.type === "human-local") return true;
+  if (player.type === "human-remote" && player.peerId === Network.myPeerId) return true;
+  return false;
+}
+
+function syncDiceState() {
+  const diceFrame = document.getElementById("diceFrame");
+  const quickRollBtn = document.getElementById("quickRollBtn");
+  const activePlayer = GameState.players.at(GameState.currentTurn);
+  const interactive = Boolean(
+    activePlayer &&
+    GameState.canRoll &&
+    !GameState.isAnimating &&
+    GameState.winnerSlot === null &&
+    isLocalControlled(activePlayer)
+  );
+
+  if (quickRollBtn) {
+    quickRollBtn.disabled = !interactive;
+    quickRollBtn.style.background = interactive && activePlayer ? activePlayer.color.color : "";
+    quickRollBtn.style.borderColor = interactive && activePlayer ? activePlayer.color.color : "";
+    quickRollBtn.classList.toggle("quick-roll-blink", interactive);
+  }
+
+  if (diceFrame && diceFrame.contentWindow) {
+    diceFrame.contentWindow.postMessage({
+      type: "SYNC_DICE",
+      interactive,
+      accentColor: activePlayer ? activePlayer.color.color : "orange",
+      muted: SoundManager.muted
+    }, "*");
+  }
+}
+
+window.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type === "DICE_ROLL_START") {
+    SoundManager.play("dice-roll");
+  } else if (data.type === "DICE_ROLLED") {
+    const activePlayer = GameState.players.at(GameState.currentTurn);
+    if (!activePlayer) return;
+    if (Network.isHostOrLocal()) {
+      if (activePlayer.type === "human-local" || activePlayer.type === "bot") {
+        handleDiceRolled(data.value);
+      }
+    } else if (isLocalControlled(activePlayer)) {
+      GameState.canRoll = false;
+      syncDiceState();
+      Network.sendToHost({ type: "CLIENT_ROLLED", value: data.value });
+    }
+  } else if (data.type === "DICE_READY") {
+    syncDiceState();
+  }
+});
+
+function updateRoomHeaderBadge(roomNumber) {
+  const badge = document.getElementById("headerRoomBadge");
+  if (!badge) return;
+  if (roomNumber) {
+    badge.textContent = "Raum: " + roomNumber;
+    badge.classList.remove("hidden");
+  } else {
+    badge.classList.add("hidden");
+  }
+}
+
+const Network = {
+  peer: null,
+  role: "local",
+  roomNumber: null,
+  myPeerId: null,
+  connections: new Array(),
+  hostConn: null,
+
+  isHostOrLocal() {
+    return this.role === "local" || this.role === "host";
+  },
+
+  hostRoom() {
+    if (typeof Peer === "undefined") {
+      alert("PeerJS konnte nicht geladen werden.");
+      return;
+    }
+    if (this.peer) {
+      try { this.peer.destroy(); } catch (_) {}
+    }
+
+    const fourDigits = String(Math.floor(1000 + Math.random() * 9000));
+    const fullPeerId = "ludo3468-" + fourDigits;
+    this.roomNumber = fourDigits;
+    this.peer = new Peer(fullPeerId);
+    this.role = "host";
+    this.connections = new Array();
+
+    const status = document.getElementById("roomStatusText");
+    if (status) status.textContent = "Öffne Raum " + fourDigits + "...";
+
+    this.peer.on("open", (id) => {
+      this.myPeerId = id;
+      updateRoomHeaderBadge(fourDigits);
+      if (status) status.textContent = "Raum-Nr.: " + fourDigits + " (offen für Mitspieler)";
+
+      if (!LobbySlots.some((s) => s.type === "human-remote")) {
+        const candidate = LobbySlots.find((s) => s.slot >= 1 && s.type !== "empty");
+        if (candidate) {
+          candidate.type = "human-remote";
+          candidate.name = "Online-Platz";
+          renderLobbySlots();
+        }
+      }
+    });
+
+    this.peer.on("error", (err) => {
+      if (status) status.textContent = "Verbindungsfehler: " + err.type;
+    });
+
+    this.peer.on("connection", (conn) => {
+      this.connections.push(conn);
+      conn.on("data", (msg) => this.handleHostMessage(conn, msg));
+      conn.on("close", () => this.handlePeerDisconnect(conn.peer));
+    });
+  },
+
+  handlePeerDisconnect(peerId) {
+    this.connections = this.connections.filter((c) => c.peer !== peerId);
+    const lobbySlot = LobbySlots.find((s) => s.peerId === peerId);
+    if (lobbySlot) {
+      lobbySlot.peerId = null;
+      lobbySlot.name = "Online-Platz";
+      renderLobbySlots();
+    }
+
+    const activeSlot = GameState.players.find((p) => p.peerId === peerId && p.type === "human-remote");
+    if (activeSlot) {
+      const botNumber = GameState.players.filter((p) => p.type === "bot").length + 1;
+      const oldName = activeSlot.name;
+      activeSlot.type = "bot";
+      activeSlot.peerId = null;
+      activeSlot.name = "Bot " + botNumber + " (" + oldName + ")";
+
+      addLog(activeSlot.color, activeSlot.color.name + " (" + oldName + ") ist ausgestiegen – Bot übernimmt!");
+      renderPlayersBar();
+
+      if (GameState.currentTurn === activeSlot.slot && GameState.winnerSlot === null) {
+        TurnTimer.stop();
+        if (GameState.canRoll) BotController.onTurnStart(activeSlot);
+        else if (GameState.validMoves.length > 0) BotController.chooseMove(activeSlot, GameState.validMoves);
+      }
+      this.broadcastState();
+    }
+  },
+
+/* ==========================================================================
+   BLOCK 7 / 8: CLIENT-VERBINDUNG & HOST-NACHRICHTEN (INKL. HOST-MIGRATION)
+   ========================================================================== */
+
+  joinRoom(code, playerName) {
+    if (typeof Peer === "undefined") {
+      alert("PeerJS konnte nicht geladen werden.");
+      return;
+    }
+    const cleanDigits = String(code).replace(/\D/g, "").slice(0, 4);
+    const status = document.getElementById("roomStatusText");
+    if (cleanDigits.length !== 4) {
+      if (status) status.textContent = "Bitte genau 4 Ziffern eingeben (z.B. 4821)!";
+      return;
+    }
+
+    if (this.peer) {
+      try { this.peer.destroy(); } catch (_) {}
+    }
+
+    TurnTimer.stop();
+    GameState.canRoll = false;
+    GameState.validMoves = new Array();
+    this.roomNumber = cleanDigits;
+    this.peer = new Peer();
+    this.role = "client";
+    setClientLobbyLocked(true);
+    syncDiceState();
+    renderPawns();
+    if (status) status.textContent = "Verbinde mit Raum " + cleanDigits + "...";
+
+    this.peer.on("error", (err) => {
+      if (status) status.textContent = "Raum " + cleanDigits + " nicht gefunden (" + err.type + ")";
+      setClientLobbyLocked(false);
+      this.role = "local";
+    });
+
+    this.peer.on("open", (id) => {
+      this.myPeerId = id;
+      this.connectToHostRoom(cleanDigits, (playerName || "").trim());
+    });
+  },
+
+  connectToHostRoom(cleanDigits, playerName) {
+    const status = document.getElementById("roomStatusText");
+    this.hostConn = this.peer.connect("ludo3468-" + cleanDigits, { reliable: true });
+
+    this.hostConn.on("open", () => {
+      updateRoomHeaderBadge(cleanDigits);
+      if (status) status.textContent = "Verbunden mit Raum " + cleanDigits + " – warte auf Platz...";
+      this.hostConn.send({
+        type: "JOIN_REQUEST",
+        peerId: this.myPeerId,
+        name: playerName || ""
+      });
+    });
+
+    this.hostConn.on("data", (msg) => {
+      if (msg.type === "JOIN_ACCEPTED") {
+        SelectedBoardCount = msg.boardCount || SelectedBoardCount;
+        if (Array.isArray(msg.slots)) LobbySlots = msg.slots;
+        renderBoardPreviews();
+        renderLobbySlots();
+        initIdlePreviewBoard();
+        setClientLobbyLocked(true);
+        if (status) {
+          status.textContent = "Im Raum " + cleanDigits + " dabei als " + msg.colorName + " (" + msg.assignedName + ") – warte auf Spielstart...";
+        }
+        syncDiceState();
+      } else if (msg.type === "LOBBY_SYNC") {
+        SelectedBoardCount = msg.boardCount || SelectedBoardCount;
+        if (Array.isArray(msg.slots)) LobbySlots = msg.slots;
+        renderBoardPreviews();
+        renderLobbySlots();
+        initIdlePreviewBoard();
+        setClientLobbyLocked(true);
+      } else if (msg.type === "JOIN_FULL") {
+        if (status) status.textContent = "Raum " + cleanDigits + " ist voll (kein Online-Platz frei)!";
+        setClientLobbyLocked(false);
+        this.role = "local";
+      } else if (msg.type === "PLAY_SOUND") {
+        SoundManager.play(msg.sound, true);
+      } else if (msg.type === "STATE_SYNC") {
+        const prevTurn = GameState.currentTurn;
+        const prevCanRoll = GameState.canRoll;
+        Object.assign(GameState, msg.state);
+        GameState.geometry = buildBoardGeometry(GameState.boardCount);
+        document.getElementById("lobbyModal").classList.add("hidden");
+        renderBoard();
+        renderPlayersBar();
+        renderLogs();
+        syncDiceState();
+
+        const activePlayer = GameState.players.at(GameState.currentTurn);
+        if (GameState.winnerSlot !== null || !activePlayer || activePlayer.type === "bot") {
+          TurnTimer.stop();
+          TurnTimer.remainingSec = TURN_TIMEOUT_SEC;
+          TurnTimer.updateUI();
+        } else if (prevTurn !== GameState.currentTurn || prevCanRoll !== GameState.canRoll || TurnTimer.intervalId === null) {
+          TurnTimer.start(activePlayer);
+        }
+      }
+    });
+
+    this.hostConn.on("close", () => {
+      this.handleHostDisconnect();
+    });
+  },
+
+  handleHostDisconnect() {
+    if (this.role !== "client" || !this.roomNumber) return;
+    const status = document.getElementById("roomStatusText");
+
+    if (!GameState.players || GameState.players.length === 0 || GameState.currentTurn < 0) {
+      if (status) status.textContent = "Verbindung zu Raum " + this.roomNumber + " getrennt.";
+      setClientLobbyLocked(false);
+      this.role = "local";
+      return;
+    }
+
+    const remotePlayers = GameState.players.filter((p) => p.type === "human-remote" && p.peerId);
+    const firstRemote = remotePlayers.at(0);
+    const roomDigits = this.roomNumber;
+
+    if (firstRemote && firstRemote.peerId === this.myPeerId) {
+      const mySavedName = firstRemote.name;
+      if (this.peer) {
+        try { this.peer.destroy(); } catch (_) {}
+      }
+
+      this.peer = new Peer("ludo3468-" + roomDigits);
+      this.role = "host";
+      this.connections = new Array();
+      this.hostConn = null;
+
+      this.peer.on("open", (id) => {
+        this.myPeerId = id;
+        setClientLobbyLocked(false);
+        updateRoomHeaderBadge(roomDigits);
+        if (status) status.textContent = "Raum-Nr.: " + roomDigits + " (als Host übernommen)";
+
+        const hostSlots = GameState.players.filter((p) => p.type === "human-local");
+        hostSlots.forEach((hs) => {
+          const botNumber = GameState.players.filter((p) => p.type === "bot").length + 1;
+          const oldName = hs.name;
+          hs.type = "bot";
+          hs.peerId = null;
+          hs.name = "Bot " + botNumber + " (" + oldName + ")";
+          addLog(hs.color, hs.color.name + " (" + oldName + ") ist ausgestiegen – Bot übernimmt!");
+        });
+
+        firstRemote.type = "human-local";
+        firstRemote.peerId = null;
+        firstRemote.name = mySavedName;
+
+        GameState.players.forEach((p) => {
+          if (p.type === "human-remote" && p.peerId !== id) {
+            p.peerId = null;
+          }
+        });
+
+        renderPlayersBar();
+        renderPawns();
+        syncDiceState();
+
+        const activeSlot = GameState.players.at(GameState.currentTurn);
+        if (activeSlot && GameState.winnerSlot === null) {
+          TurnTimer.stop();
+          if (activeSlot.type === "bot") {
+            if (GameState.canRoll) BotController.onTurnStart(activeSlot);
+            else if (GameState.validMoves.length > 0) BotController.chooseMove(activeSlot, GameState.validMoves);
+          } else {
+            TurnTimer.start(activeSlot);
+          }
+        }
+        this.broadcastState();
+      });
+
+      this.peer.on("connection", (conn) => {
+        this.connections.push(conn);
+        conn.on("data", (msg) => this.handleHostMessage(conn, msg));
+        conn.on("close", () => this.handlePeerDisconnect(conn.peer));
+      });
+    } else {
+      const me = GameState.players.find((p) => p.peerId === this.myPeerId);
+      const myName = me ? me.name : "";
+      setTimeout(() => {
+        if (this.role === "client") {
+          this.connectToHostRoom(roomDigits, myName);
+        }
+      }, 1500);
+    }
+  },
+
+  handleHostMessage(conn, msg) {
+    if (msg.type === "JOIN_REQUEST") {
+      let openSlot = GameState.players.find((s) => s.type === "human-remote" && !s.peerId && GameState.currentTurn >= 0);
+      if (openSlot) {
+        openSlot.peerId = msg.peerId;
+        if (msg.name) openSlot.name = msg.name;
+        renderPlayersBar();
+        this.broadcastState();
+        return;
+      }
+
+      openSlot = LobbySlots.find((s) => s.type === "human-remote" && !s.peerId);
+      if (!openSlot) {
+        openSlot = LobbySlots.find((s) => s.slot >= 1 && (s.type === "bot" || s.type === "empty"));
+        if (openSlot) openSlot.type = "human-remote";
+      }
+      if (openSlot) {
+        openSlot.peerId = msg.peerId;
+        openSlot.name = msg.name || ("Spieler " + (openSlot.slot + 1));
+        renderLobbySlots();
+        conn.send({
+          type: "JOIN_ACCEPTED",
+          colorName: openSlot.color.name,
+          assignedName: openSlot.name,
+          boardCount: SelectedBoardCount,
+          slots: LobbySlots
+        });
+        this.broadcastLobby();
+      } else {
+        conn.send({ type: "JOIN_FULL" });
+      }
+    } else if (msg.type === "CLIENT_ROLLED") {
+      const activePlayer = GameState.players.at(GameState.currentTurn);
+      if (activePlayer && activePlayer.peerId === conn.peer) handleDiceRolled(msg.value);
+    } else if (msg.type === "CLIENT_MOVE") {
+      const activePlayer = GameState.players.at(GameState.currentTurn);
+      if (activePlayer && activePlayer.peerId === conn.peer && msg.move) {
+        const validMatch = GameState.validMoves.find(
+          (m) => m.pawnIdx === msg.move.pawnIdx && m.toPos === msg.move.toPos
+        );
+        if (validMatch) executeMove(validMatch);
+      }
+    }
+  },
+
+  sendToHost(payload) {
+    if (this.hostConn && this.hostConn.open) this.hostConn.send(payload);
+  },
+
+  broadcastSound(eventName) {
+    if (this.role !== "host") return;
+    this.connections.forEach((c) => {
+      if (c.open) c.send({ type: "PLAY_SOUND", sound: eventName });
+    });
+  },
+
+  broadcastLobby() {
+    if (this.role !== "host") return;
+    this.connections.forEach((c) => {
+      if (c.open) c.send({ type: "LOBBY_SYNC", boardCount: SelectedBoardCount, slots: LobbySlots });
+    });
+  },
+
+  broadcastState() {
+    if (this.role !== "host") return;
+    const snapshot = {
+      boardCount: GameState.boardCount,
+      players: GameState.players,
+      currentTurn: GameState.currentTurn,
+      diceValue: GameState.diceValue,
+      canRoll: GameState.canRoll,
+      validMoves: GameState.validMoves,
+      logs: GameState.logs,
+      winnerSlot: GameState.winnerSlot
+    };
+    this.connections.forEach((c) => {
+      if (c.open) c.send({ type: "STATE_SYNC", state: snapshot });
+    });
+  }
+};
+
+/* ==========================================================================
+   BLOCK 8 / 8: LOBBY-STEUERUNG, CLIENT-SPERRE & INITIALISIERUNG
+   ========================================================================== */
+
+let SelectedBoardCount = 4;
+let LobbySlots = createDefaultSlots(4);
+
+function formatShortBuildDate(dateObj) {
+  if (!dateObj || Number.isNaN(dateObj.getTime())) return "";
+  const datePart = dateObj.toLocaleDateString("de-DE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric"
+  });
+  const timePart = dateObj.toLocaleTimeString("de-DE", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+  return "Version: " + datePart + " · " + timePart;
+}
+
+function formatFileDate(rawHeader) {
+  if (!rawHeader) return null;
+  const d = new Date(rawHeader);
+  if (Number.isNaN(d.getTime())) return String(rawHeader);
+  return d.toLocaleString("de-DE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+}
+
+async function inspectRealFile(fileName) {
+  const isLocalFile = window.location.protocol === "file:";
+  const url = isLocalFile ? fileName : (fileName + "?chk=" + Date.now());
+  const res = await fetch(url, { cache: "no-store" });
+  const lastModRaw = res.headers.get("Last-Modified");
+  const buf = await res.arrayBuffer();
+  let hashHex = "";
+  if (window.crypto && window.crypto.subtle) {
+    const digest = await window.crypto.subtle.digest("SHA-256", buf);
+    hashHex = Array.from(new Uint8Array(digest))
+      .slice(0, 4)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  return {
+    bytes: buf.byteLength,
+    hash: hashHex,
+    lastModRaw,
+    lastModDate: lastModRaw ? new Date(lastModRaw) : null
+  };
+}
+
+async function logVersionAndFileDates() {
+  const buildEl = document.getElementById("headerBuildTime");
+  const lobbyVerEl = document.getElementById("lobbyVersionTag");
+  const isLocalFile = window.location.protocol === "file:";
+
+  if (document.fonts && document.fonts.load) {
+    try {
+      const faces = await document.fonts.load('24px "LudoFont"', "\u265F");
+      console.log("[LUDO] LudoFont Status: " + (faces.length > 0 ? "GELADEN (" + faces[0].status + ")" : "NICHT GELADEN"));
+    } catch (err) {
+      console.log("[LUDO] LudoFont Fehler: " + err);
+    }
+  }
+
+  const files = new Array("ludo3468.html", "ludo3468.js", "ludofont.ttf", "dice.html", "dice.js");
+  let latestDate = null;
+
+  for (const fileName of files) {
+    try {
+      const info = await inspectRealFile(fileName);
+      if (info.lastModDate && !Number.isNaN(info.lastModDate.getTime())) {
+        if (!latestDate || info.lastModDate > latestDate) {
+          latestDate = info.lastModDate;
+        }
+      }
+      const dateStr = formatFileDate(info.lastModRaw) || (fileName === "ludo3468.html" ? formatFileDate(document.lastModified) : "kein Header");
+      console.log("[LUDO] " + fileName + " -> " + info.bytes + " Bytes | SHA256: " + info.hash + " | Stand: " + dateStr);
+    } catch (err) {
+      console.log("[LUDO] " + fileName + " -> nicht lesbar (" + err + ")");
+    }
+  }
+
+  if (latestDate) {
+    const versionText = formatShortBuildDate(latestDate);
+    if (buildEl) buildEl.textContent = versionText;
+    if (lobbyVerEl) lobbyVerEl.textContent = versionText;
+  } else if (isLocalFile) {
+    const localDate = new Date(document.lastModified);
+    const labelText = formatShortBuildDate(localDate) + " (lokal)";
+    if (buildEl) buildEl.textContent = labelText;
+    if (lobbyVerEl) lobbyVerEl.textContent = labelText;
+  }
+}
+
+function setClientLobbyLocked(locked) {
+  const startBtn = document.getElementById("startGameBtn");
+  const hostBtn = document.getElementById("hostOnlineBtn");
+  if (startBtn) startBtn.disabled = Boolean(locked);
+  if (hostBtn) hostBtn.disabled = Boolean(locked);
+
+  document.querySelectorAll("#slotList input, #slotList select").forEach((el) => {
+    el.disabled = Boolean(locked);
+  });
+  document.querySelectorAll("#boardPreviews .preview-card").forEach((card) => {
+    card.style.pointerEvents = locked ? "none" : "auto";
+    card.style.opacity = locked && !card.classList.contains("selected") ? "0.45" : "1";
+  });
+}
+
+function renumberBotNames() {
+  let botNum = 0;
+  LobbySlots.forEach((s) => {
+    if (s.type === "bot") {
+      botNum += 1;
+      if (!s.name || s.name.startsWith("Spieler ") || s.name.startsWith("Bot ") || s.name === "Online-Platz") {
+        s.name = "Bot " + botNum;
+      }
+    } else if (s.name && s.name.startsWith("Bot ")) {
+      s.name = s.type === "human-remote" ? "Online-Platz" : ("Spieler " + (s.slot + 1));
+    }
+  });
+}
+function renderBoardPreviews() {
+  const container = document.getElementById("boardPreviews");
+  container.innerHTML = "";
+  const counts = new Array(3, 4, 6, 8);
+
+  counts.forEach((count) => {
+    const card = document.createElement("div");
+    card.className = "preview-card" + (count === SelectedBoardCount ? " selected" : "");
+
+    const miniSvg = svgEl("svg", { viewBox: "0 0 1000 1000" });
+    const miniGeo = buildBoardGeometry(count);
+    const miniPlayers = createDefaultSlots(count);
+    drawGeometryIntoSvg(miniSvg, miniGeo, miniPlayers, true);
+
+    const label = document.createElement("span");
+    label.textContent = count + " Spieler";
+
+    card.append(miniSvg, label);
+    card.addEventListener("click", () => {
+      if (Network.role === "client") return;
+      SelectedBoardCount = count;
+      LobbySlots = createDefaultSlots(count);
+      renderBoardPreviews();
+      renderLobbySlots();
+      initIdlePreviewBoard();
+      Network.broadcastLobby();
+    });
+    container.appendChild(card);
+  });
+}
+
+function renderLobbySlots() {
+  renumberBotNames();
+  const list = document.getElementById("slotList");
+  list.innerHTML = "";
+  LobbySlots.forEach((slotObj, idx) => {
+    const row = document.createElement("div");
+    row.className = "slot-item";
+
+    const dot = document.createElement("span");
+    dot.className = "player-dot";
+    dot.style.background = slotObj.color.color;
+
+    const colorLabel = document.createElement("strong");
+    colorLabel.textContent = slotObj.color.name;
+    colorLabel.style.color = slotObj.color.textColor || slotObj.color.color;
+
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.value = slotObj.name;
+    nameInput.addEventListener("input", (e) => {
+      LobbySlots.at(idx).name = e.target.value || ("Spieler " + (idx + 1));
+      Network.broadcastLobby();
+    });
+
+    const typeSelect = document.createElement("select");
+    const opts = new Array(
+      new Array("human-local", "Lokal"),
+      new Array("human-remote", "Online-Platz"),
+      new Array("bot", "Bot (KI)"),
+      new Array("empty", "Leer")
+    );
+    opts.forEach((pair) => {
+      const opt = document.createElement("option");
+      opt.value = pair.at(0);
+      opt.textContent = pair.at(1);
+      if (slotObj.type === pair.at(0)) opt.selected = true;
+      typeSelect.appendChild(opt);
+    });
+    typeSelect.addEventListener("change", (e) => {
+      LobbySlots.at(idx).type = e.target.value;
+      renderLobbySlots();
+      Network.broadcastLobby();
+    });
+
+    row.append(dot, colorLabel, nameInput, typeSelect);
+    list.appendChild(row);
+  });
+
+  if (Network.role === "client") setClientLobbyLocked(true);
+}
+
+function initIdlePreviewBoard() {
+  TurnTimer.stop();
+  GameState.boardCount = SelectedBoardCount;
+  GameState.geometry = buildBoardGeometry(SelectedBoardCount);
+  GameState.players = LobbySlots.map((p) => {
+    return Object.assign({}, p, { pawns: new Array(-1, -1, -1, -1) });
+  });
+  GameState.currentTurn = -1;
+  GameState.diceValue = null;
+  GameState.validMoves = new Array();
+  GameState.canRoll = false;
+  GameState.isAnimating = false;
+  GameState.winnerSlot = null;
+
+  renderBoard();
+  renderPlayersBar();
+  syncDiceState();
+}
+
+function initLudoApp() {
+  SoundManager.init();
+  renderBoardPreviews();
+  renderLobbySlots();
+  initIdlePreviewBoard();
+  logVersionAndFileDates();
+
+  const joinCodeInput = document.getElementById("joinCodeInput");
+  if (joinCodeInput) {
+    joinCodeInput.addEventListener("input", () => {
+      const hasInput = joinCodeInput.value.trim().length > 0;
+      const startBtn = document.getElementById("startGameBtn");
+      if (startBtn && Network.role !== "host") {
+        startBtn.disabled = hasInput || Network.role === "client";
+      }
+    });
+  }
+
+  document.getElementById("soundToggleBtn").addEventListener("click", () => SoundManager.toggle());
+  document.getElementById("quickRollBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const diceFrame = document.getElementById("diceFrame");
+    if (diceFrame && diceFrame.contentWindow) diceFrame.contentWindow.postMessage({ type: "TRIGGER_ROLL" }, "*");
+  });
+  document.getElementById("logHeader").addEventListener("click", () => {
+    document.getElementById("logPanel").classList.toggle("open");
+    renderLogs();
+  });
+  document.getElementById("openLobbyBtn").addEventListener("click", () => {
+    document.getElementById("lobbyModal").classList.remove("hidden");
+  });
+  document.getElementById("closeLobbyBtn").addEventListener("click", () => {
+    document.getElementById("lobbyModal").classList.add("hidden");
+  });
+  document.getElementById("hostOnlineBtn").addEventListener("click", () => Network.hostRoom());
+  document.getElementById("joinOnlineBtn").addEventListener("click", () => {
+    const code = document.getElementById("joinCodeInput").value;
+    const name = document.getElementById("joinNameInput").value;
+    Network.joinRoom(code, name);
+  });
+  document.getElementById("startGameBtn").addEventListener("click", () => {
+    if (Network.role === "client") return;
+    document.getElementById("lobbyModal").classList.add("hidden");
+    startNewMatch(SelectedBoardCount, LobbySlots);
+    Network.broadcastState();
+  });
+}
+
+if (document.readyState !== "loading") {
+  initLudoApp();
+} else {
+  window.addEventListener("DOMContentLoaded", initLudoApp);
+}
+ 
+======================================== 
+FILE: F:\Games\SuperDice\Ludo\update_pawn_font.py 
+======================================== 
+# update_pawn_font.py
+# Voraussetzung einmalig im Terminal: pip install fonttools svgpathtools shapely
+
+import math
+import re
+import xml.etree.ElementTree as ET
+from fontTools.ttLib import TTFont
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from shapely.geometry import LineString, Point
+from shapely.ops import unary_union
+from svgpathtools import parse_path
+
+FONT_PATH = "ludofont.ttf"
+SVG_PATH = "white-pawn-svgrepo-com.svg"
+TARGET_CODEPOINT = 0x265F
+
+raw_svg = open(SVG_PATH, "r", encoding="utf-8-sig").read()
+raw_svg = re.sub(r"^\s*(?:<!--[\s\S]*?-->\s*)+", "", raw_svg)
+root = ET.fromstring(raw_svg)
+
+stroke_shapes = []
+for elem in root.iter():
+    tag = elem.tag.split("}")[-1]
+    sw = float(elem.attrib.get("stroke-width", 4.0))
+    half_sw = sw / 2.0
+
+    if tag == "path":
+        d_attr = elem.attrib.get("d", "").strip()
+        if not d_attr:
+            continue
+        path_obj = parse_path(d_attr)
+        for sub in path_obj.continuous_subpaths():
+            pts = []
+            for seg in sub:
+                steps = max(6, int(math.ceil(seg.length() / 1.0)))
+                for i in range(steps + 1):
+                    c = seg.point(i / float(steps))
+                    pts.append((c.real, c.imag))
+            if len(pts) >= 2:
+                stroke_shapes.append(LineString(pts).buffer(half_sw, cap_style=1, join_style=1))
+    elif tag == "circle":
+        cx = float(elem.attrib.get("cx", 0))
+        cy = float(elem.attrib.get("cy", 0))
+        r = float(elem.attrib.get("r", 0))
+        if r > 0:
+            outer = Point(cx, cy).buffer(r + half_sw, resolution=32)
+            inner = Point(cx, cy).buffer(max(0.1, r - half_sw), resolution=32)
+            stroke_shapes.append(outer.difference(inner))
+
+if not stroke_shapes:
+    raise RuntimeError(f"Keine Vektor-Konturen in {SVG_PATH} gefunden.")
+
+merged = unary_union(stroke_shapes)
+polygons = [merged] if merged.geom_type == "Polygon" else list(merged.geoms)
+
+src_x_min, src_y_min, src_x_max, src_y_max = merged.bounds
+src_w = max(1e-6, src_x_max - src_x_min)
+src_h = max(1e-6, src_y_max - src_y_min)
+src_cx = (src_x_min + src_x_max) / 2.0
+src_cy = (src_y_min + src_y_max) / 2.0
+
+font = TTFont(FONT_PATH)
+cmap = font.getBestCmap()
+if TARGET_CODEPOINT not in cmap:
+    raise RuntimeError("Zeichen U+265F wurde in ludofont.ttf nicht gefunden.")
+
+glyph_name = cmap[TARGET_CODEPOINT]
+glyf_table = font["glyf"]
+hmtx_table = font["hmtx"]
+os2_table = font["OS/2"]
+
+old_glyph = glyf_table[glyph_name]
+old_advance, _ = hmtx_table[glyph_name]
+
+if old_glyph.numberOfContours > 0:
+    old_glyph.recalcBounds(glyf_table)
+    target_x_min, target_x_max = old_glyph.xMin, old_glyph.xMax
+    target_y_min, target_y_max = old_glyph.yMin, old_glyph.yMax
+else:
+    target_y_min = int(os2_table.sTypoDescender * 0.4)
+    target_y_max = int(os2_table.sTypoAscender * 0.92)
+    target_h = target_y_max - target_y_min
+    target_x_min = int((old_advance - target_h * 0.65) / 2)
+    target_x_max = int(target_x_min + target_h * 0.65)
+
+target_w = max(1, target_x_max - target_x_min)
+target_h = max(1, target_y_max - target_y_min)
+target_cx = (target_x_min + target_x_max) / 2.0
+target_cy = (target_y_min + target_y_max) / 2.0
+
+scale = min(target_w / src_w, target_h / src_h)
+
+def write_ring(pen, coords, clockwise):
+    pts = []
+    for sx, sy in list(coords)[:-1]:
+        fx = int(round(target_cx + (sx - src_cx) * scale))
+        fy = int(round(target_cy - (sy - src_cy) * scale))
+        if not pts or pts[-1] != (fx, fy):
+            pts.append((fx, fy))
+    if len(pts) < 3:
+        return
+    area = sum(
+        (pts[i][0] * pts[(i + 1) % len(pts)][1] -
+         pts[(i + 1) % len(pts)][0] * pts[i][1])
+        for i in range(len(pts))
+    )
+    is_cw = area < 0
+    if is_cw != clockwise:
+        pts.reverse()
+    pen.moveTo(pts[0])
+    for pt in pts[1:]:
+        pen.lineTo(pt)
+    pen.closePath()
+
+pen = TTGlyphPen(glyf_table)
+for poly in polygons:
+    write_ring(pen, poly.exterior.coords, clockwise=True)
+    for interior in poly.interiors:
+        write_ring(pen, interior.coords, clockwise=False)
+
+new_glyph = pen.glyph()
+new_glyph.recalcBounds(glyf_table)
+glyf_table[glyph_name] = new_glyph
+hmtx_table[glyph_name] = (old_advance, new_glyph.xMin)
+
+font.save(FONT_PATH)
+print(f"{SVG_PATH} mit Doppelkonturen in {FONT_PATH} (U+265F) gespeichert.")
+ 
+======================================== 
+FILE: F:\Games\SuperDice\Ludo\Readme.txt 
+======================================== 
+Aktualisierte Dateien hochladen
+git add . && git commit -m "Text" && git push
+
+Nur Schriftdatei aktualisieren:
+git add ludofont.ttf && git commit -m "ludofont.ttf aktualisiert" && git push
+
+
+Aktuellen Stand abfragen:
+curl -I -s https://cis888.github.io/Ludo3468/ludo3468.js | findstr Last-Modified
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+======================================== 
+FILE: F:\Games\SuperDice\Ludo\sounds\make_ludosounds.py 
+======================================== 
+# make_ludosounds.py
+import math
+import os
+import random
+import shutil
+import struct
+import subprocess
+import tempfile
+import wave
+
+SAMPLE_RATE = 44100
+OUT_DIR = "sounds"
+
+def save_mp3(filename, samples):
+    os.makedirs(OUT_DIR, exist_ok=True)
+    mp3_path = os.path.join(OUT_DIR, filename)
+
+    # Alte gleichnamige .wav-Datei entfernen, falls noch vorhanden
+    old_wav = os.path.splitext(mp3_path)[0] + ".wav"
+    if os.path.exists(old_wav):
+        os.remove(old_wav)
+
+    ffmpeg_exe = shutil.which("ffmpeg")
+    if not ffmpeg_exe:
+        raise RuntimeError(
+            "FFmpeg nicht gefunden. Bitte entweder FFmpeg installieren oder 'pip install lameenc' ausführen."
+        )
+
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        tmp_wav = tmp.name
+
+    try:
+        with wave.open(tmp_wav, "w") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(SAMPLE_RATE)
+            raw = bytearray()
+            for s in samples:
+                clamped = max(-1.0, min(1.0, s))
+                raw.extend(struct.pack("<h", int(clamped * 32767)))
+            wf.writeframes(raw)
+
+        subprocess.run(
+            [ffmpeg_exe, "-y", "-loglevel", "error", "-i", tmp_wav, "-b:a", "128k", mp3_path],
+            check=True
+        )
+    finally:
+        if os.path.exists(tmp_wav):
+            os.remove(tmp_wav)
+
+    print(f"Erstellt: {mp3_path} ({os.path.getsize(mp3_path)} Bytes)")
+
+def tone(freq, duration, amp=0.5, wave_type="sine", decay=8.0, glide_to=None):
+    n = int(SAMPLE_RATE * duration)
+    out = []
+    phase = 0.0
+    for i in range(n):
+        prog = i / max(1, n - 1)
+        cur_freq = freq if glide_to is None else freq + (glide_to - freq) * prog
+        phase += 2.0 * math.pi * cur_freq / SAMPLE_RATE
+        env = math.exp(-decay * prog) * min(1.0, i / (SAMPLE_RATE * 0.005 + 1))
+
+        if wave_type == "sine":
+            val = math.sin(phase)
+        elif wave_type == "triangle":
+            val = 2.0 * abs(2.0 * ((phase / (2.0 * math.pi)) % 1.0) - 1.0) - 1.0
+        elif wave_type == "square":
+            val = 1.0 if math.sin(phase) >= 0 else -1.0
+        else:
+            val = random.uniform(-1.0, 1.0)
+
+        out.append(val * amp * env)
+    return out
+
+def silence(duration):
+    return [0.0] * int(SAMPLE_RATE * duration)
+
+def build_all_sounds():
+    random.seed(42)
+
+    roll_samples = []
+    for _ in range(6):
+        f = random.uniform(420, 680)
+        click = tone(f, 0.045, amp=0.45, wave_type="triangle", decay=18.0, glide_to=f * 0.7)
+        noise = tone(1000, 0.03, amp=0.25, wave_type="noise", decay=22.0)
+        mixed = [a + b for a, b in zip(click, noise + silence(0.015))]
+        roll_samples.extend(mixed)
+        roll_samples.extend(silence(random.uniform(0.025, 0.045)))
+    save_mp3("dice-roll.mp3", roll_samples)
+
+    six_samples = (
+        tone(523.25, 0.11, amp=0.45, wave_type="triangle", decay=6.0) +
+        tone(659.25, 0.11, amp=0.45, wave_type="triangle", decay=6.0) +
+        tone(783.99, 0.24, amp=0.55, wave_type="triangle", decay=5.0)
+    )
+    save_mp3("dice-six.mp3", six_samples)
+
+    step_click = tone(340, 0.065, amp=0.55, wave_type="triangle", decay=20.0, glide_to=190)
+    step_tap = tone(1200, 0.025, amp=0.2, wave_type="noise", decay=25.0) + silence(0.04)
+    save_mp3("piece-step.mp3", [a + b for a, b in zip(step_click, step_tap)])
+
+    deploy_samples = (
+        tone(392.00, 0.10, amp=0.45, wave_type="triangle", decay=7.0) +
+        tone(523.25, 0.18, amp=0.50, wave_type="triangle", decay=6.0)
+    )
+    save_mp3("piece-deploy.mp3", deploy_samples)
+
+    kick_samples = (
+        tone(220.0, 0.12, amp=0.65, wave_type="square", decay=10.0, glide_to=75.0) +
+        tone(110.0, 0.22, amp=0.60, wave_type="triangle", decay=8.0, glide_to=55.0)
+    )
+    save_mp3("piece-kick.mp3", kick_samples)
+
+    goal_samples = (
+        tone(523.25, 0.10, amp=0.45, wave_type="sine", decay=6.0) +
+        tone(659.25, 0.10, amp=0.45, wave_type="sine", decay=6.0) +
+        tone(783.99, 0.12, amp=0.45, wave_type="sine", decay=6.0) +
+        tone(1046.50, 0.28, amp=0.55, wave_type="sine", decay=4.5)
+    )
+    save_mp3("piece-goal.mp3", goal_samples)
+
+    win_samples = (
+        tone(523.25, 0.13, amp=0.5, wave_type="triangle", decay=5.0) +
+        tone(659.25, 0.13, amp=0.5, wave_type="triangle", decay=5.0) +
+        tone(783.99, 0.13, amp=0.5, wave_type="triangle", decay=5.0) +
+        tone(1046.50, 0.22, amp=0.55, wave_type="triangle", decay=4.0) +
+        silence(0.04) +
+        tone(783.99, 0.12, amp=0.5, wave_type="triangle", decay=5.0) +
+        tone(1046.50, 0.42, amp=0.6, wave_type="triangle", decay=3.5)
+    )
+    save_mp3("player-win.mp3", win_samples)
+
+if __name__ == "__main__":
+    build_all_sounds()
+ 
+======================================== 
+FILE: F:\Games\SuperDice\Ludo\sounds\Readme.txt 
+======================================== 
