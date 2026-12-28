@@ -12,21 +12,14 @@ const USE_SOUND_FILES = true; // true setzen, sobald MP3s im Ordner sounds/ lieg
 
 const PLAYER_PALETTE = new Array(
   { id: 0, name: "ROT",     color: "red",            textColor: "red",            stroke: "black" },
-  { id: 1, name: "SILBER",  color: "silver",         textColor: "silver",         stroke: "black" },
-  { id: 2, name: "GRÜN",    color: "MediumSeaGreen", textColor: "MediumSeaGreen", stroke: "black" },
+  { id: 1, name: "GRÜN",    color: "MediumSeaGreen", textColor: "MediumSeaGreen", stroke: "black" },
+  { id: 2, name: "ORANGE",  color: "orange",         textColor: "orange",         stroke: "black" },
   { id: 3, name: "LILA",    color: "Magenta",        textColor: "Magenta",        stroke: "black" },
-  { id: 4, name: "GELB",    color: "yellow",         textColor: "yellow",         stroke: "black" },
-  { id: 5, name: "ORANGE",  color: "orange",         textColor: "orange",         stroke: "black" },
+  { id: 4, name: "BLAU",    color: "dodgerblue",     textColor: "dodgerblue",     stroke: "black" },
+  { id: 5, name: "SILBER",  color: "silver",         textColor: "silver",         stroke: "black" },
   { id: 6, name: "SCHWARZ", color: "black",          textColor: "silver",         stroke: "white" },
-  { id: 7, name: "BLAU",    color: "dodgerblue",     textColor: "dodgerblue",     stroke: "black" }
+  { id: 7, name: "GELB",    color: "yellow",         textColor: "yellow",         stroke: "black" }
 );
-
-function getPresetIndices(count) {
-  if (count === 3) return new Array(0, 2, 7);
-  if (count === 6) return new Array(0, 3, 2, 4, 5, 7);
-  if (count === 8) return new Array(0, 1, 2, 3, 4, 5, 6, 7);
-  return new Array(0, 2, 4, 7);
-}
 
 const SoundManager = {
   muted: localStorage.getItem("ludo_muted") === "true",
@@ -239,7 +232,6 @@ function buildBoardGeometry(playerCount) {
   };
 }
 
-
 /* ==========================================================================
    BLOCK 2 / 8: SPIELZUSTAND, 30S-TIMER & ZUGREGEL-BERECHNUNG
    ========================================================================== */
@@ -317,14 +309,14 @@ const TurnTimer = {
 };
 
 function createDefaultSlots(count) {
-  const paletteIndices = getPresetIndices(count);
+  const selectedColors = PLAYER_PALETTE.slice(0, count);
   let botCounter = 0;
-  return paletteIndices.map((pIdx, slot) => {
+  return selectedColors.map((colorObj, slot) => {
     const isBot = slot >= 2;
     if (isBot) botCounter += 1;
     return {
       slot,
-      color: PLAYER_PALETTE.at(pIdx),
+      color: colorObj,
       name: isBot ? "Bot " + botCounter : "Spieler " + (slot + 1),
       type: isBot ? "bot" : "human-local",
       peerId: null,
@@ -363,12 +355,9 @@ function needsThreeRollAttempts(player) {
   const hasHousePawn = player.pawns.some((pos) => pos === -1);
   if (!hasHousePawn) return false;
 
-  // Wenn noch mindestens eine Figur auf dem äußeren Rundkurs steht, gibt es nur 1 Wurf
   const hasTrackPawn = player.pawns.some((pos) => pos >= 0 && pos < totalRing);
   if (hasTrackPawn) return false;
 
-  // Alle übrigen Figuren stehen in der Potte (pos >= totalRing):
-  // Prüfen, ob die Figuren in der Potte lückenlos ganz hinten stehen und sich nicht mehr bewegen können
   const goalPositions = player.pawns
     .filter((pos) => pos >= totalRing)
     .sort((a, b) => a - b);
