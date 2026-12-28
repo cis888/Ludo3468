@@ -357,6 +357,31 @@ function areAllPawnsInHouse(player) {
   return player.pawns.every((pos) => pos === -1);
 }
 
+function needsThreeRollAttempts(player) {
+  const totalRing = GameState.geometry.totalRing;
+  const maxGoalPos = totalRing + 3;
+  const hasHousePawn = player.pawns.some((pos) => pos === -1);
+  if (!hasHousePawn) return false;
+
+  // Wenn noch mindestens eine Figur auf dem äußeren Rundkurs steht, gibt es nur 1 Wurf
+  const hasTrackPawn = player.pawns.some((pos) => pos >= 0 && pos < totalRing);
+  if (hasTrackPawn) return false;
+
+  // Alle übrigen Figuren stehen in der Potte (pos >= totalRing):
+  // Prüfen, ob die Figuren in der Potte lückenlos ganz hinten stehen und sich nicht mehr bewegen können
+  const goalPositions = player.pawns
+    .filter((pos) => pos >= totalRing)
+    .sort((a, b) => a - b);
+
+  for (let i = 0; i < goalPositions.length; i++) {
+    const expectedPos = maxGoalPos - (goalPositions.length - 1 - i);
+    if (goalPositions.at(i) !== expectedPos) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function countPawnsInGoal(player) {
   const totalRing = GameState.geometry.totalRing;
   return player.pawns.filter((pos) => pos >= totalRing).length;
@@ -407,11 +432,13 @@ function computeValidMoves(player, dice) {
       kicked = findOpponentAtGlobalRing(player.slot, targetGlobal);
     }
 
+    const entersGoalNow = pos < totalRing && target >= totalRing;
+
     moves.push({
       pawnIdx: idx,
       fromPos: pos,
       toPos: target,
-      action: target >= totalRing ? "goal" : "move",
+      action: entersGoalNow ? "goal" : "move",
       kicked,
       mustClearStart: false
     });
@@ -427,254 +454,7 @@ function computeValidMoves(player, dice) {
 
   return moves;
 }
-/* ==========================================================================
-   BLOCK 3 / 8: ZUGABLAUF, SCHRITT-ANIMATION & BOT-CONTROLLER
-   ========================================================================== */
-
-function startNewMatch(boardCount, configuredPlayers) {
-  TurnTimer.stop();
-  GameState.boardCount = boardCount;
-  GameState.geometry = buildBoardGeometry(boardCount);
-  GameState.players = configuredPlayers.map((p) => ({
-    ...p,
-    pawns: new Array(-1, -1, -1, -1)
-  }));
-  GameState.logs = new Array();
-  GameState.winnerSlot = null;
-  GameState.isAnimating = false;
-
-  const firstActive = GameState.players.find((p) => p.type !== "empty");
-  GameState.currentTurn = firstActive ? firstActive.slot : 0;
-
-  renderBoard();
-  renderPlayersBar();
-  prepareTurn(true);
-}
-
-function prepareTurn(resetAttempts = true) {
-  const player = GameState.players.at(GameState.currentTurn);
-  if (!player || player.type === "empty") {
-    advanceToNextPlayer();
-    return;
-  }
-
-  if (resetAttempts) GameState.rollAttempts = 0;
-  GameState.diceValue = null;
-  GameState.validMoves = new Array();
-  GameState.canRoll = true;
-  GameState.isAnimating = false;
-
-  if (areAllPawnsInHouse(player) && GameState.rollAttempts === 0) {
-    addLog(player.color, formatPlayerLabel(player) + " muss aus dem Haus fahren!");
-  } else {
-    addLog(player.color, formatPlayerLabel(player) + " ist am Zug.");
-  }
-
-  renderPlayersBar();
-  renderPawns();
-  syncDiceState();
-  Network.broadcastState();
-
-  if (player.type === "bot") {
-    TurnTimer.stop();
-    if (Network.isHostOrLocal()) {
-      BotController.onTurnStart(player);
-    }
-  } else {
-    TurnTimer.start(player);
-  }
-}
-
-function handleDiceRolled(value) {
-  const player = GameState.players.at(GameState.currentTurn);
-  if (!player || !GameState.canRoll || GameState.isAnimating || GameState.winnerSlot !== null) return;
-
-  GameState.canRoll = false;
-  GameState.diceValue = value;
-  GameState.rollAttempts += 1;
-
-  if (value === 6) SoundManager.play("dice-six");
-
-  const moves = computeValidMoves(player, value);
-  GameState.validMoves = moves;
-
-  if (moves.length === 0) {
-    TurnTimer.stop();
-    if (areAllPawnsInHouse(player) && GameState.rollAttempts < 3) {
-      addLog(player.color, formatPlayerLabel(player) + " würfelt " + value + " (Versuch " + GameState.rollAttempts + "/3).");
-      GameState.canRoll = true;
-      syncDiceState();
-      Network.broadcastState();
-      if (player.type === "bot") {
-        if (Network.isHostOrLocal()) BotController.onTurnStart(player);
-      } else {
-        TurnTimer.start(player);
-      }
-      return;
-    }
-
-    addLog(player.color, formatPlayerLabel(player) + " würfelt " + value + " – kein Zug möglich.");
-    Network.broadcastState();
-    setTimeout(() => {
-      if (value === 6) {
-        prepareTurn(false);
-      } else {
-        advanceToNextPlayer();
-      }
-    }, 650);
-    return;
-  }
-
-  const isStartClearRequired = moves.some((m) => m.mustClearStart);
-  if (isStartClearRequired) {
-    addLog(player.color, formatPlayerLabel(player) + " muss vom Start ziehen!");
-  }
-
-  renderPawns();
-  syncDiceState();
-  Network.broadcastState();
-
-  if (player.type === "bot") {
-    TurnTimer.stop();
-    if (Network.isHostOrLocal()) {
-      BotController.chooseMove(player, moves);
-    }
-  } else {
-    TurnTimer.start(player);
-    const isDeployMove = moves.length === 1 && moves.at(0).action === "deploy";
-    if (isDeployMove) {
-      setTimeout(() => executeMove(moves.at(0)), 420);
-    }
-  }
-}
-
-function executeMove(move) {
-  const player = GameState.players.at(GameState.currentTurn);
-  if (!player || GameState.isAnimating) return;
-
-  if (!Network.isHostOrLocal()) {
-    if (!isLocalControlled(player)) return;
-    GameState.validMoves = new Array();
-    renderPawns();
-    Network.sendToHost({ type: "CLIENT_MOVE", move });
-    return;
-  }
-
-  TurnTimer.stop();
-  GameState.validMoves = new Array();
-  GameState.isAnimating = true;
-  renderPawns();
-  syncDiceState();
-
-  const steps = new Array();
-  if (move.action === "deploy") {
-    steps.push(0);
-  } else {
-    for (let pos = move.fromPos + 1; pos <= move.toPos; pos++) {
-      steps.push(pos);
-    }
-  }
-
-  let stepIdx = 0;
-
-  const advanceStep = () => {
-    const currentPos = steps.at(stepIdx);
-    player.pawns.splice(move.pawnIdx, 1, currentPos);
-    renderPawns();
-    Network.broadcastState();
-
-    const isLastStep = stepIdx === steps.length - 1;
-
-    if (!isLastStep) {
-      SoundManager.play("piece-step");
-      stepIdx += 1;
-      setTimeout(advanceStep, STEP_DELAY_MS);
-      return;
-    }
-
-    GameState.isAnimating = false;
-
-    if (move.kicked) {
-      const victim = GameState.players.at(move.kicked.playerSlot);
-      victim.pawns.splice(move.kicked.pawnIdx, 1, -1);
-      SoundManager.play("piece-kick");
-      addLog(player.color, formatPlayerLabel(player) + " hat " + formatPlayerLabel(victim) + " gekickt.");
-    } else if (move.action === "deploy") {
-      SoundManager.play("piece-deploy");
-      addLog(player.color, formatPlayerLabel(player) + " fährt aus dem Haus.");
-    } else if (move.action === "goal") {
-      SoundManager.play("piece-goal");
-      addLog(player.color, formatPlayerLabel(player) + " ist in die Potte eingefahren.");
-    } else {
-      SoundManager.play("piece-step");
-      addLog(player.color, formatPlayerLabel(player) + " zieht " + GameState.diceValue + " Felder vor.");
-    }
-
-    renderPlayersBar();
-    renderPawns();
-
-    if (countPawnsInGoal(player) === 4) {
-      GameState.winnerSlot = player.slot;
-      SoundManager.play("player-win");
-      addLog(player.color, "\u{1F3C6} " + formatPlayerLabel(player) + " hat alle Figuren im Ziel und gewinnt!");
-      syncDiceState();
-      Network.broadcastState();
-      return;
-    }
-
-    if (GameState.diceValue === 6) {
-      prepareTurn(false);
-    } else {
-      advanceToNextPlayer();
-    }
-
-    Network.broadcastState();
-  };
-
-  advanceStep();
-}
-
-function advanceToNextPlayer() {
-  const N = GameState.players.length;
-  for (let step = 1; step <= N; step++) {
-    const nextIdx = (GameState.currentTurn + step) % N;
-    if (GameState.players.at(nextIdx).type !== "empty") {
-      GameState.currentTurn = nextIdx;
-      prepareTurn(true);
-      return;
-    }
-  }
-}
-
-const BotController = {
-  onTurnStart(botPlayer) {
-    const triggerRoll = () => {
-      if (GameState.currentTurn !== botPlayer.slot || !GameState.canRoll || GameState.isAnimating) return;
-      const diceFrame = document.getElementById("diceFrame");
-      if (diceFrame && diceFrame.contentWindow) {
-        diceFrame.contentWindow.postMessage({ type: "TRIGGER_ROLL" }, "*");
-      }
-      setTimeout(() => {
-        if (GameState.currentTurn === botPlayer.slot && GameState.canRoll && !GameState.isAnimating) {
-          handleDiceRolled(Math.floor(Math.random() * 6) + 1);
-        }
-      }, 1200);
-    };
-    setTimeout(triggerRoll, 650);
-  },
-
-  chooseMove(botPlayer, moves, delayMs = 650) {
-    setTimeout(() => {
-      if (GameState.currentTurn !== botPlayer.slot || GameState.validMoves.length === 0 || GameState.isAnimating) return;
-      const best =
-        moves.find((m) => m.kicked) ||
-        moves.find((m) => m.action === "deploy") ||
-        moves.find((m) => m.action === "goal") ||
-        moves.at(0);
-      executeMove(best);
-    }, delayMs);
-  }
-};
+git add . && git commit -m "3-Wurf-Regel bei Potte-Endstellung und Potte-Sound nur beim Einfahren" && git push
 
 
 /* ==========================================================================
