@@ -1,0 +1,440 @@
+<!-- ==========================================================================
+     ludo3468.html – BLOCK 1 / 3: KOPF, FONT-KONSTANTE & BASIS-LAYOUT
+     ========================================================================== -->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ludo 3 · 4 · 6 · 8</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x265F;</text></svg>" />
+  <script>
+    const LUDO_FONT_FILE = "ludofont.ttf";
+    if (LUDO_FONT_FILE) {
+      const styleEl = document.createElement("style");
+      styleEl.textContent = `@font-face { font-family: "LudoFont"; src: url("${LUDO_FONT_FILE}") format("truetype"); font-display: block; }`;
+      document.head.appendChild(styleEl);
+    }
+    const peerScript = document.createElement("script");
+    peerScript.src = new Array("https:", "", "unpkg.com", "peerjs@1.5.4", "dist", "peerjs.min.js").join("/");
+    document.head.appendChild(peerScript);
+  </script>
+  <script src="ludo3468.js?v=11" defer></script>
+  <style>
+    :root {
+      --bg: #181a1f;
+      --panel: #23262e;
+      --panel-border: #323642;
+      --board-bg: #f6ee9c;
+      --board-border: #c62828;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --board-size: min(94vw, 66dvh, 620px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "LudoFont", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    header {
+      width: var(--board-size);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+    }
+
+    .brand-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .brand { font-weight: 800; font-size: 1rem; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    #turnTimerBadge {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: #181a1f;
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: center;
+    }
+    #turnTimerBadge.urgent {
+      color: #fb7185;
+      border-color: #e11d48;
+    }
+
+    button {
+      font-family: inherit;
+      background: #323746;
+      color: var(--text);
+      border: 1px solid #454c5e;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #3f4557; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button.primary { background: #2563eb; border-color: #3b82f6; }
+    button.primary:hover { background: #1d4ed8; }
+    #soundToggleBtn { font-size: 1.05rem; padding: 5px 9px; min-width: 38px; }
+
+    #playersBar {
+      width: var(--board-size);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 0;
+    }
+
+    .player-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 2px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      opacity: 0.72;
+    }
+    .player-chip.active {
+      opacity: 1;
+      transform: scale(1.04);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+    }
+
+
+    /* ========================================================================
+       ludo3468.html – BLOCK 2 / 3: SPIELFELD-CSS & PROTOKOLL-LEISTE
+       ======================================================================== */
+    .player-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid black;
+      flex-shrink: 0;
+    }
+    .player-score { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    main {
+      width: var(--board-size);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2px 0 14px;
+      gap: 10px;
+    }
+
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--board-bg);
+      border: 5px solid var(--board-border);
+      outline: 2px solid black;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      user-select: none;
+    }
+
+    #boardSvg { width: 100%; height: 100%; display: block; }
+
+    #diceFrame {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 17%;
+      height: 17%;
+      transform: translate(-50%, -50%);
+      border: none;
+      background: transparent;
+      z-index: 10;
+    }
+
+    .pawn-glyph {
+      font-family: "LudoFont", sans-serif;
+      dominant-baseline: central;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke fill;
+      stroke-linejoin: round;
+    }
+
+    .pawn-hit { cursor: pointer; }
+
+    .field-bg-blink {
+      animation: fieldBgBlink 0.75s infinite alternate ease-in-out;
+    }
+
+    @keyframes fieldBgBlink {
+      from { fill-opacity: 0.22; }
+      to   { fill-opacity: 0.92; }
+    }
+
+    .log-panel {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .log-header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+
+    .log-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .log-latest {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      width: 100%;
+      line-height: 1.3;
+    }
+
+    .log-badge {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid black;
+    }
+
+    #quickRollBtn {
+      font-family: "LudoFont", sans-serif;
+      font-size: 1.05rem;
+      padding: 3px 8px;
+      line-height: 1.1;
+    }
+
+    /* ========================================================================
+       ludo3468.html – BLOCK 3 / 3: LOBBY-MODAL & HTML-STRUKTUR (BODY)
+       ======================================================================== */
+    .log-history {
+      display: none;
+      max-height: 170px;
+      overflow-y: auto;
+      border-top: 1px solid var(--panel-border);
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      color: #d1d5db;
+    }
+    .log-panel.open .log-history { display: block; }
+
+    .log-entry {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .log-entry:last-child { border-bottom: none; }
+
+    .quick-roll-blink {
+      animation: quickRollBlink 0.75s infinite alternate ease-in-out;
+    }
+    @keyframes quickRollBlink {
+      from { opacity: 0.55; }
+      to   { opacity: 1; }
+    }
+
+    .room-header-badge {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #93c5fd;
+      background: #181a1f;
+      border: 1px solid #3b82f6;
+      border-radius: 8px;
+      padding: 4px 9px;
+      letter-spacing: 0.5px;
+    }
+    .room-header-badge.hidden { display: none; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 16, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 50;
+    }
+    .modal-backdrop.hidden { display: none; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 94dvh;
+      overflow-y: auto;
+    }
+
+    .modal h2 { font-size: 1.15rem; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .board-previews {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .preview-card {
+      background: #181a1f;
+      border: 2px solid #323642;
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .preview-card.selected { border-color: var(--accent); background: #1e2536; }
+    .preview-card svg {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--board-bg);
+      border: 2px solid var(--board-border);
+      border-radius: 6px;
+    }
+    .preview-card span { font-size: 0.78rem; font-weight: 700; }
+
+    select, input[type="text"] {
+      background: #181a1f;
+      color: var(--text);
+      border: 1px solid #454c5e;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.88rem;
+    }
+
+    .slot-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .slot-item {
+      display: grid;
+      grid-template-columns: 18px 68px 1fr 112px;
+      align-items: center;
+      gap: 6px;
+      background: #1b1e25;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+    }
+
+    .room-box {
+      background: #181a1f;
+      border: 1px dashed #4b5563;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <div class="brand">&#x265F; LUDO 3·4·6·8</div>
+      <div class="brand-sub" id="headerBuildTime"></div>
+    </div>
+    <span id="headerRoomBadge" class="room-header-badge hidden">Raum: ----</span>
+    <div class="header-actions">
+      <button id="openLobbyBtn">Lobby / Neu</button>
+      <button id="soundToggleBtn" title="Ton an/aus">&#x1F50A;</button>
+    </div>
+  </header>
+
+  <div id="playersBar"></div>
+
+  <main>
+    <div class="board-wrapper">
+      <svg id="boardSvg" viewBox="0 0 1000 1000" aria-label="Ludo Spielbrett"></svg>
+      <iframe id="diceFrame" src="dice.html" title="Würfel"></iframe>
+    </div>
+
+    <section class="log-panel" id="logPanel">
+      <div class="log-header" id="logHeader">
+        <div class="log-controls">
+          <span id="turnTimerBadge" title="Restzeit für den Zug">30s</span>
+          <button id="quickRollBtn" type="button" title="Würfeln">&#x1F3B2;</button>
+          <span class="log-toggle" id="logToggleLabel">&#x25BC; Verlauf (0)</span>
+        </div>
+        <div class="log-latest">
+          <span class="log-badge" id="logLatestBadge"></span>
+          <span id="logLatestText">Willkommen bei Ludo!</span>
+        </div>
+      </div>
+      <div class="log-history" id="logHistory"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="lobbyModal">
+    <div class="modal">
+      <h2>Spiel einrichten &amp; Lobby</h2>
+      <div class="board-previews" id="boardPreviews"></div>
+      <div class="room-box" id="onlineBox">
+        <span id="roomStatusText">Offline / Lokal bereit</span>
+        <div class="row">
+          <button id="hostOnlineBtn">Online-Lobby öffnen</button>
+        </div>
+      </div>
+      <div class="row" id="joinRow">
+        <input type="text" id="joinCodeInput" maxlength="4" inputmode="numeric" placeholder="4-stelliger Code (z.B. 4821)" style="width: 195px;" />
+        <input type="text" id="joinNameInput" placeholder="Dein Name (optional)" style="flex: 1; min-width: 120px;" />
+        <button id="joinOnlineBtn">Beitreten</button>
+      </div>
+      <div class="slot-list" id="slotList"></div>
+      <div class="row" style="justify-content: flex-end; margin-top: 4px;">
+        <button id="closeLobbyBtn">Abbrechen</button>
+        <button id="startGameBtn" class="primary">Spiel starten</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

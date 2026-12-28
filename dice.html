@@ -1,0 +1,98 @@
+<!-- dice.html -->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ludo Würfel</title>
+  <script src="dice.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #diceBtn {
+      width: 68%;
+      height: 68%;
+      border-radius: 18%;
+      border: 3.5px solid var(--accent, orange);
+      background: var(--die-surface, ivory);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      padding: 0;
+    }
+
+    #diceBtn.disabled {
+      cursor: default;
+      opacity: 0.92;
+    }
+
+    #diceBtn.rolling {
+      animation: spinDice 0.45s ease-in-out;
+    }
+
+    @keyframes spinDice {
+      0%   { transform: rotate(0deg) scale(1.06); }
+      50%  { transform: rotate(190deg) scale(0.88); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .die-face {
+      width: 100%;
+      height: 100%;
+      background: var(--die-surface, ivory);
+      border-radius: 14%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 12%;
+      gap: 9%;
+    }
+
+    .pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: black;
+      opacity: 0;
+      transition: opacity 0.08s;
+    }
+
+    .pip.on {
+      opacity: 1;
+    }
+
+    .pip.six-color {
+      background: var(--accent, red);
+    }
+  </style>
+</head>
+<body>
+  <button id="diceBtn" class="disabled" type="button" aria-label="Würfeln">
+    <div class="die-face" id="dieFace">
+      <span class="pip" data-idx="0"></span>
+      <span class="pip" data-idx="1"></span>
+      <span class="pip" data-idx="2"></span>
+      <span class="pip" data-idx="3"></span>
+      <span class="pip" data-idx="4"></span>
+      <span class="pip" data-idx="5"></span>
+      <span class="pip" data-idx="6"></span>
+      <span class="pip" data-idx="7"></span>
+      <span class="pip" data-idx="8"></span>
+    </div>
+  </button>
+</body>
+</html>
