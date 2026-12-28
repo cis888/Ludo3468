@@ -338,7 +338,6 @@ function addLog(colorObj, message) {
 function formatPlayerLabel(player) {
   return player.color.name + " (" + player.name + ")";
 }
-
 function relToGlobalRing(playerSlot, relSteps) {
   const geo = GameState.geometry;
   const entry = geo.sectors.at(playerSlot).entryIndex;
@@ -351,24 +350,9 @@ function areAllPawnsInHouse(player) {
 
 function needsThreeRollAttempts(player) {
   const totalRing = GameState.geometry.totalRing;
-  const maxGoalPos = totalRing + 3;
   const hasHousePawn = player.pawns.some((pos) => pos === -1);
-  if (!hasHousePawn) return false;
-
   const hasTrackPawn = player.pawns.some((pos) => pos >= 0 && pos < totalRing);
-  if (hasTrackPawn) return false;
-
-  const goalPositions = player.pawns
-    .filter((pos) => pos >= totalRing)
-    .sort((a, b) => a - b);
-
-  for (let i = 0; i < goalPositions.length; i++) {
-    const expectedPos = maxGoalPos - (goalPositions.length - 1 - i);
-    if (goalPositions.at(i) !== expectedPos) {
-      return false;
-    }
-  }
-  return true;
+  return hasHousePawn && !hasTrackPawn;
 }
 
 function countPawnsInGoal(player) {
@@ -902,6 +886,7 @@ function renderBoard() {
   drawGeometryIntoSvg(svg, GameState.geometry, GameState.players, false);
   renderPawns();
 }
+
 /* ==========================================================================
    BLOCK 5 / 8: FIGUREN-RENDERER, SPIELERLEISTE & PROTOKOLL-ANZEIGE
    ========================================================================== */
@@ -920,7 +905,9 @@ function renderPawns() {
   layerPawns.innerHTML = "";
 
   const r = GameState.geometry.fieldRadius;
+  const totalRing = GameState.geometry.totalRing;
   const fontSize = Math.round(r * 1.95);
+  const baseStrokeW = Math.max(2, r * 0.13);
   const activePlayer = GameState.players.at(GameState.currentTurn);
   const canInteract = activePlayer && isLocalControlled(activePlayer) && !GameState.isAnimating;
 
@@ -929,6 +916,7 @@ function renderPawns() {
 
     player.pawns.forEach((pos, pawnIdx) => {
       const coord = getPawnCoordinates(player.slot, pawnIdx, pos);
+      const isInHouseOrGoal = pos === -1 || pos >= totalRing;
       const move = canInteract && player.slot === GameState.currentTurn
         ? GameState.validMoves.find((m) => m.pawnIdx === pawnIdx)
         : null;
@@ -951,12 +939,27 @@ function renderPawns() {
         group.addEventListener("click", () => executeMove(move));
       }
 
+      if (isInHouseOrGoal) {
+        const isLightColor = player.color.color === "yellow" || player.color.color === "silver";
+        const haloGlyph = svgEl("text", {
+          x: 0, y: 1,
+          "font-size": fontSize,
+          fill: "none",
+          stroke: isLightColor ? "black" : "white",
+          "stroke-width": baseStrokeW * 2.35,
+          "stroke-opacity": "0.92",
+          class: "pawn-glyph"
+        });
+        haloGlyph.textContent = "\u{265F}";
+        group.appendChild(haloGlyph);
+      }
+
       const glyph = svgEl("text", {
         x: 0, y: 1,
         "font-size": fontSize,
         fill: player.color.color,
         stroke: player.color.stroke,
-        "stroke-width": Math.max(2, r * 0.13),
+        "stroke-width": baseStrokeW,
         class: "pawn-glyph"
       });
       glyph.textContent = "\u{265F}";
@@ -968,7 +971,6 @@ function renderPawns() {
 
   updateDiceFieldHighlight();
 }
-
 function renderPlayersBar() {
   const bar = document.getElementById("playersBar");
   bar.innerHTML = "";
@@ -1054,6 +1056,7 @@ function renderLogs() {
     history.appendChild(row);
   });
 }
+
 
 /* ==========================================================================
    BLOCK 6 / 8: WÜRFEL-BRIDGE & P2P-NETZWERK (4-STELLIGER RAUM-CODE)
