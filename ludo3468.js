@@ -908,6 +908,7 @@ function renderPawns() {
   const totalRing = GameState.geometry.totalRing;
   const fontSize = Math.round(r * 1.95);
   const baseStrokeW = Math.max(2, r * 0.13);
+  const glyphY = -r * 0.125;
   const activePlayer = GameState.players.at(GameState.currentTurn);
   const canInteract = activePlayer && isLocalControlled(activePlayer) && !GameState.isAnimating;
 
@@ -916,7 +917,7 @@ function renderPawns() {
 
     player.pawns.forEach((pos, pawnIdx) => {
       const coord = getPawnCoordinates(player.slot, pawnIdx, pos);
-      const isInHouseOrGoal = pos === -1 || pos >= totalRing;
+      const isColoredField = pos <= 0 || pos >= totalRing;
       const move = canInteract && player.slot === GameState.currentTurn
         ? GameState.validMoves.find((m) => m.pawnIdx === pawnIdx)
         : null;
@@ -939,10 +940,11 @@ function renderPawns() {
         group.addEventListener("click", () => executeMove(move));
       }
 
-      if (isInHouseOrGoal) {
+      if (isColoredField) {
         const isLightColor = player.color.color === "yellow" || player.color.color === "silver";
         const haloGlyph = svgEl("text", {
-          x: 0, y: 1,
+          x: 0,
+          y: glyphY,
           "font-size": fontSize,
           fill: "none",
           stroke: isLightColor ? "black" : "white",
@@ -955,7 +957,8 @@ function renderPawns() {
       }
 
       const glyph = svgEl("text", {
-        x: 0, y: 1,
+        x: 0,
+        y: glyphY,
         "font-size": fontSize,
         fill: player.color.color,
         stroke: player.color.stroke,
@@ -971,6 +974,7 @@ function renderPawns() {
 
   updateDiceFieldHighlight();
 }
+
 function renderPlayersBar() {
   const bar = document.getElementById("playersBar");
   bar.innerHTML = "";
