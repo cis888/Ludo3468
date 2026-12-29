@@ -714,16 +714,39 @@ const BotController = {
     this.moveTimerId = setTimeout(() => {
       this.moveTimerId = null;
       if (GameState.currentTurn !== botPlayer.slot || GameState.validMoves.length === 0 || GameState.isAnimating) return;
+      const totalRing = GameState.geometry.totalRing;
+
+      const goalMoves = moves
+        .filter((m) => m.action === "goal")
+        .sort((a, b) => b.toPos - a.toPos);
+
+      const kickMoves = moves
+        .filter((m) => m.kicked)
+        .sort((a, b) => {
+          const victimAPos = GameState.players.at(a.kicked.playerSlot).pawns.at(a.kicked.pawnIdx);
+          const victimBPos = GameState.players.at(b.kicked.playerSlot).pawns.at(b.kicked.pawnIdx);
+          return victimBPos - victimAPos;
+        });
+
+      const trackMoves = moves
+        .filter((m) => m.fromPos < totalRing)
+        .sort((a, b) => b.fromPos - a.fromPos);
+
+      const potteMoves = moves
+        .filter((m) => m.fromPos >= totalRing)
+        .sort((a, b) => a.fromPos - b.fromPos);
+
       const best =
-        moves.find((m) => m.kicked) ||
-        moves.find((m) => m.action === "deploy") ||
-        moves.find((m) => m.action === "goal") ||
+        goalMoves.at(0) ||
+        kickMoves.at(0) ||
+        trackMoves.at(0) ||
+        potteMoves.at(0) ||
         moves.at(0);
+
       executeMove(best);
     }, delayMs);
   }
 };
-
 
 /* ==========================================================================
    BLOCK 4 / 8: SVG-BRETT-RENDERER, POLYGON-GUIDES & WÜRFELFELD-HIGHLIGHT
