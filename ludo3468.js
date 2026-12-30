@@ -7,7 +7,8 @@
 
 const APP_VERSION = "v1.10";
 const ShowPolygon = 0; // 1: anzeigen, 0: ausblenden (Default)
-const TURN_TIMEOUT_SEC = 30; // Defaultzeit pro Zug in Sekunden
+const TURN_TIMEOUT_SEC = 30;          // Normale Zugzeit (aktiv) & t(inaktivität bis wurf) in Sekunden
+const INACTIVE_STEP_TIMEOUT_SEC = 1;  // t(wurf bis zug) & t(wurf bis wurf) bei Inaktivität in Sekunden
 const USE_SOUND_FILES = true; // true setzen, sobald MP3s im Ordner sounds/ liegen
 
 const PLAYER_PALETTE = new Array(
@@ -270,13 +271,23 @@ const GameState = {
 
 const TurnTimer = {
   intervalId: null,
+  fallbackTimerId: null,
   remainingSec: TURN_TIMEOUT_SEC,
+  isInactiveTurn: false,
 
   stop() {
     if (this.intervalId !== null) {
       clearInterval(this.intervalId);
       this.intervalId = null;
     }
+    if (this.fallbackTimerId !== null) {
+      clearTimeout(this.fallbackTimerId);
+      this.fallbackTimerId = null;
+    }
+  },
+
+  resetActivity() {
+    this.isInactiveTurn = false;
   },
 
   updateUI() {
@@ -288,7 +299,7 @@ const TurnTimer = {
 
   start(player) {
     this.stop();
-    this.remainingSec = TURN_TIMEOUT_SEC;
+    this.remainingSec = this.isInactiveTurn ? INACTIVE_STEP_TIMEOUT_SEC : TURN_TIMEOUT_SEC;
     this.updateUI();
 
     if (!player || player.type === "bot" || player.type === "empty" || GameState.winnerSlot !== null) {
@@ -311,12 +322,21 @@ const TurnTimer = {
     if (!Network.isHostOrLocal()) return;
     if (GameState.currentTurn !== player.slot) return;
 
+    this.isInactiveTurn = true;
+
     if (GameState.canRoll) {
+      const expectedAttempt = GameState.rollAttempts;
       addLog(player.color, GAME_TEXTS.timeoutRoll(formatPlayerLabel(player)));
       const diceFrame = document.getElementById("diceFrame");
       if (diceFrame && diceFrame.contentWindow) {
         diceFrame.contentWindow.postMessage({ type: "TRIGGER_ROLL" }, "*");
       }
+      this.fallbackTimerId = setTimeout(() => {
+        this.fallbackTimerId = null;
+        if (GameState.currentTurn === player.slot && GameState.canRoll && !GameState.isAnimating && GameState.rollAttempts === expectedAttempt) {
+          handleDiceRolled(Math.floor(Math.random() * 6) + 1);
+        }
+      }, 2200);
     } else if (GameState.validMoves.length > 0) {
       addLog(player.color, GAME_TEXTS.timeoutMove(formatPlayerLabel(player)));
       BotController.chooseMove(player, GameState.validMoves, 50);
@@ -444,13 +464,13 @@ function computeValidMoves(player, dice) {
 
   return moves;
 }
-
 /* ==========================================================================
    BLOCK 3 / 8: ZUGABLAUF, SCHRITT-ANIMATION & BOT-CONTROLLER
    ========================================================================== */
 
 function startNewMatch(boardCount, configuredPlayers) {
   TurnTimer.stop();
+  TurnTimer.resetActivity();
   BotController.clearTimers();
   GameState.boardCount = boardCount;
   GameState.geometry = buildBoardGeometry(boardCount);
@@ -478,7 +498,10 @@ function prepareTurn(resetAttempts = true) {
   }
 
   BotController.clearTimers();
-  if (resetAttempts) GameState.rollAttempts = 0;
+  if (resetAttempts) {
+    GameState.rollAttempts = 0;
+    TurnTimer.resetActivity();
+  }
   GameState.diceValue = null;
   GameState.validMoves = new Array();
   GameState.canRoll = true;
@@ -747,6 +770,7 @@ const BotController = {
     }, delayMs);
   }
 };
+
 
 /* ==========================================================================
    BLOCK 4 / 8: SVG-BRETT-RENDERER, POLYGON-GUIDES & WÜRFELFELD-HIGHLIGHT
@@ -1350,6 +1374,7 @@ const Network = {
       } else if (msg.type === "STATE_SYNC") {
         const prevTurn = GameState.currentTurn;
         const prevCanRoll = GameState.canRoll;
+        const prevAttempts = GameState.rollAttempts;
         Object.assign(GameState, msg.state);
         GameState.geometry = buildBoardGeometry(GameState.boardCount);
         document.getElementById("lobbyModal").classList.add("hidden");
@@ -1361,9 +1386,9 @@ const Network = {
         const activePlayer = GameState.players.at(GameState.currentTurn);
         if (GameState.winnerSlot !== null || !activePlayer || activePlayer.type === "bot") {
           TurnTimer.stop();
-          TurnTimer.remainingSec = TURN_TIMEOUT_SEC;
+          TurnTimer.remainingSec = ROLL_TIMEOUT_SEC;
           TurnTimer.updateUI();
-        } else if (prevTurn !== GameState.currentTurn || prevCanRoll !== GameState.canRoll || TurnTimer.intervalId === null) {
+        } else if (prevTurn !== GameState.currentTurn || prevCanRoll !== GameState.canRoll || prevAttempts !== GameState.rollAttempts || TurnTimer.intervalId === null) {
           TurnTimer.start(activePlayer);
         }
       }
@@ -1529,6 +1554,7 @@ const Network = {
       players: GameState.players,
       currentTurn: GameState.currentTurn,
       diceValue: GameState.diceValue,
+      rollAttempts: GameState.rollAttempts,
       canRoll: GameState.canRoll,
       validMoves: GameState.validMoves,
       logs: GameState.logs,
@@ -1539,6 +1565,8 @@ const Network = {
     });
   }
 };
+
+
 
 /* ==========================================================================
    BLOCK 8 / 8: LOBBY-STEUERUNG, CLIENT-SPERRE & INITIALISIERUNG
