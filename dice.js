@@ -81,6 +81,35 @@ function rollDice(forcedByHost = false) {
   }, 55);
 }
 
+function showRemoteRoll(targetVal) {
+  if (!targetVal || targetVal < 1 || targetVal > 6) return;
+  if (DiceState.isRolling) return;
+
+  DiceState.isRolling = true;
+  DiceState.interactive = false;
+  updateButtonVisuals();
+
+  const btn = document.getElementById("diceBtn");
+  btn.classList.add("rolling");
+
+  let ticks = 0;
+  const maxTicks = 7;
+  const interval = setInterval(() => {
+    ticks += 1;
+    const tempVal = Math.floor(Math.random() * 6) + 1;
+    renderFace(tempVal);
+
+    if (ticks >= maxTicks) {
+      clearInterval(interval);
+      DiceState.value = targetVal;
+      DiceState.isRolling = false;
+      btn.classList.remove("rolling");
+      renderFace(targetVal);
+      updateButtonVisuals();
+    }
+  }, 45);
+}
+
 window.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "SYNC_DICE") {
@@ -90,6 +119,8 @@ window.addEventListener("message", (event) => {
     updateButtonVisuals();
   } else if (data.type === "TRIGGER_ROLL") {
     rollDice(true);
+  } else if (data.type === "SHOW_REMOTE_ROLL") {
+    showRemoteRoll(data.value);
   } else if (data.type === "SET_MUTED") {
     DiceState.muted = Boolean(data.muted);
   }

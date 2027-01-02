@@ -528,7 +528,14 @@ function prepareTurn(resetAttempts = true) {
   }
 }
 
-function handleDiceRolled(value) {
+function triggerRemoteDiceVisual(value) {
+  const diceFrame = document.getElementById("diceFrame");
+  if (diceFrame && diceFrame.contentWindow) {
+    diceFrame.contentWindow.postMessage({ type: "SHOW_REMOTE_ROLL", value }, "*");
+  }
+}
+
+function handleDiceRolled(value, fromRemoteClient = false) {
   const player = GameState.players.at(GameState.currentTurn);
   if (!player || !GameState.canRoll || GameState.isAnimating || GameState.winnerSlot !== null) return;
 
@@ -536,6 +543,13 @@ function handleDiceRolled(value) {
   GameState.canRoll = false;
   GameState.diceValue = value;
   GameState.rollAttempts += 1;
+
+  if (fromRemoteClient) {
+    triggerRemoteDiceVisual(value);
+  }
+  if (Network.role === "host") {
+    Network.broadcastDiceRoll(value, player.peerId || null);
+  }
 
   if (value === 6) SoundManager.play("dice-six");
 
@@ -1178,8 +1192,11 @@ window.addEventListener("message", (event) => {
     const activePlayer = GameState.players.at(GameState.currentTurn);
     if (!activePlayer) return;
     if (Network.isHostOrLocal()) {
-      if (activePlayer.type === "human-local" || activePlayer.type === "bot") {
-        handleDiceRolled(data.value);
+      if (activePlayer.type === "human-local") {
+        TurnTimer.resetActivity();
+        handleDiceRolled(data.value, false);
+      } else if (activePlayer.type === "bot") {
+        handleDiceRolled(data.value, false);
       }
     } else if (isLocalControlled(activePlayer)) {
       GameState.canRoll = false;
@@ -1209,9 +1226,45 @@ const Network = {
   myPeerId: null,
   connections: new Array(),
   hostConn: null,
+  heartbeatId: null,
+  lastSeenMap: new Map(),
+  lastHostSeen: 0,
 
   isHostOrLocal() {
     return this.role === "local" || this.role === "host";
+  },
+
+  startHeartbeat() {
+    this.stopHeartbeat();
+    this.lastHostSeen = Date.now();
+    this.heartbeatId = setInterval(() => {
+      const now = Date.now();
+      if (this.role === "host") {
+        const stalePeers = new Array();
+        this.connections.forEach((c) => {
+          const last = this.lastSeenMap.get(c.peer) || now;
+          if (!c.open || (now - last) > 6000) {
+            stalePeers.push(c.peer);
+          } else {
+            try { c.send({ type: "PING" }); } catch (_) { stalePeers.push(c.peer); }
+          }
+        });
+        stalePeers.forEach((pid) => this.handlePeerDisconnect(pid));
+      } else if (this.role === "client") {
+        if (!this.hostConn || !this.hostConn.open || (now - this.lastHostSeen) > 6500) {
+          this.handleHostDisconnect();
+        } else {
+          try { this.hostConn.send({ type: "PING" }); } catch (_) { this.handleHostDisconnect(); }
+        }
+      }
+    }, 2000);
+  },
+
+  stopHeartbeat() {
+    if (this.heartbeatId !== null) {
+      clearInterval(this.heartbeatId);
+      this.heartbeatId = null;
+    }
   },
 
   hostRoom() {
@@ -1229,6 +1282,7 @@ const Network = {
     this.peer = new Peer(fullPeerId);
     this.role = "host";
     this.connections = new Array();
+    this.lastSeenMap.clear();
 
     const status = document.getElementById("roomStatusText");
     if (status) status.textContent = "Öffne Raum " + fourDigits + "...";
@@ -1236,6 +1290,7 @@ const Network = {
     this.peer.on("open", (id) => {
       this.myPeerId = id;
       updateRoomHeaderBadge(fourDigits);
+      this.startHeartbeat();
       if (status) status.textContent = "Raum-Nr.: " + fourDigits + " (offen für Mitspieler)";
 
       if (!LobbySlots.some((s) => s.type === "human-remote")) {
@@ -1254,12 +1309,23 @@ const Network = {
 
     this.peer.on("connection", (conn) => {
       this.connections.push(conn);
-      conn.on("data", (msg) => this.handleHostMessage(conn, msg));
+      this.lastSeenMap.set(conn.peer, Date.now());
+      conn.on("data", (msg) => {
+        this.lastSeenMap.set(conn.peer, Date.now());
+        this.handleHostMessage(conn, msg);
+      });
       conn.on("close", () => this.handlePeerDisconnect(conn.peer));
+      conn.on("error", () => this.handlePeerDisconnect(conn.peer));
     });
   },
 
   handlePeerDisconnect(peerId) {
+    this.lastSeenMap.delete(peerId);
+    const wasTracked = this.connections.some((c) => c.peer === peerId) ||
+      LobbySlots.some((s) => s.peerId === peerId) ||
+      GameState.players.some((p) => p.peerId === peerId);
+    if (!wasTracked) return;
+
     this.connections = this.connections.filter((c) => c.peer !== peerId);
     const lobbySlot = LobbySlots.find((s) => s.peerId === peerId);
     if (lobbySlot) {
@@ -1338,6 +1404,7 @@ const Network = {
 
     this.hostConn.on("open", () => {
       updateRoomHeaderBadge(cleanDigits);
+      this.startHeartbeat();
       if (status) status.textContent = "Verbunden mit Raum " + cleanDigits + " – warte auf Platz...";
       this.hostConn.send({
         type: "JOIN_REQUEST",
@@ -1347,7 +1414,14 @@ const Network = {
     });
 
     this.hostConn.on("data", (msg) => {
-      if (msg.type === "JOIN_ACCEPTED") {
+      this.lastHostSeen = Date.now();
+      if (msg.type === "PING") {
+        try { this.hostConn.send({ type: "PONG" }); } catch (_) {}
+        return;
+      }
+      if (msg.type === "DICE_ROLL_VISUAL") {
+        triggerRemoteDiceVisual(msg.value);
+      } else if (msg.type === "JOIN_ACCEPTED") {
         SelectedBoardCount = msg.boardCount || SelectedBoardCount;
         if (Array.isArray(msg.slots)) LobbySlots = msg.slots;
         renderBoardPreviews();
@@ -1386,7 +1460,7 @@ const Network = {
         const activePlayer = GameState.players.at(GameState.currentTurn);
         if (GameState.winnerSlot !== null || !activePlayer || activePlayer.type === "bot") {
           TurnTimer.stop();
-          TurnTimer.remainingSec = ROLL_TIMEOUT_SEC;
+          TurnTimer.remainingSec = TURN_TIMEOUT_SEC;
           TurnTimer.updateUI();
         } else if (prevTurn !== GameState.currentTurn || prevCanRoll !== GameState.canRoll || prevAttempts !== GameState.rollAttempts || TurnTimer.intervalId === null) {
           TurnTimer.start(activePlayer);
@@ -1394,13 +1468,92 @@ const Network = {
       }
     });
 
-    this.hostConn.on("close", () => {
-      this.handleHostDisconnect();
+    this.hostConn.on("close", () => this.handleHostDisconnect());
+    this.hostConn.on("error", () => this.handleHostDisconnect());
+  },
+  promoteToHostWithRetry(roomDigits, mySavedName, attempt = 0) {
+    const status = document.getElementById("roomStatusText");
+    if (this.peer) {
+      try { this.peer.destroy(); } catch (_) {}
+    }
+
+    const newPeer = new Peer("ludo3468-" + roomDigits);
+    this.peer = newPeer;
+    this.role = "host";
+    this.connections = new Array();
+    this.hostConn = null;
+    this.lastSeenMap.clear();
+
+    newPeer.on("error", (err) => {
+      if (err && err.type === "unavailable-id" && attempt < 6) {
+        setTimeout(() => this.promoteToHostWithRetry(roomDigits, mySavedName, attempt + 1), 1500);
+      } else if (status) {
+        status.textContent = "Host-Übernahme Fehler: " + (err ? err.type : "unbekannt");
+      }
+    });
+
+    newPeer.on("open", (id) => {
+      this.myPeerId = id;
+      setClientLobbyLocked(false);
+      updateRoomHeaderBadge(roomDigits);
+      this.startHeartbeat();
+      if (status) status.textContent = "Raum-Nr.: " + roomDigits + " (als Host übernommen)";
+
+      const hostSlots = GameState.players.filter((p) => p.type === "human-local");
+      hostSlots.forEach((hs) => {
+        const botNumber = GameState.players.filter((p) => p.type === "bot").length + 1;
+        const oldName = hs.name;
+        hs.type = "bot";
+        hs.peerId = null;
+        hs.name = "Bot " + botNumber + " (" + oldName + ")";
+        addLog(hs.color, GAME_TEXTS.playerLeftBot(hs.color.name, oldName));
+      });
+
+      const mySlot = GameState.players.find((p) => p.type === "human-remote" && p.peerId === this.oldClientPeerId);
+      if (mySlot) {
+        mySlot.type = "human-local";
+        mySlot.peerId = null;
+        mySlot.name = mySavedName;
+      }
+
+      GameState.players.forEach((p) => {
+        if (p.type === "human-remote") {
+          p.peerId = null;
+        }
+      });
+
+      renderPlayersBar();
+      renderPawns();
+      syncDiceState();
+
+      const activeSlot = GameState.players.at(GameState.currentTurn);
+      if (activeSlot && GameState.winnerSlot === null) {
+        TurnTimer.stop();
+        if (activeSlot.type === "bot") {
+          if (GameState.canRoll) BotController.onTurnStart(activeSlot);
+          else if (GameState.validMoves.length > 0) BotController.chooseMove(activeSlot, GameState.validMoves);
+        } else {
+          TurnTimer.start(activeSlot);
+        }
+      }
+      this.broadcastState();
+    });
+
+    newPeer.on("connection", (conn) => {
+      this.connections.push(conn);
+      this.lastSeenMap.set(conn.peer, Date.now());
+      conn.on("data", (msg) => {
+        this.lastSeenMap.set(conn.peer, Date.now());
+        this.handleHostMessage(conn, msg);
+      });
+      conn.on("close", () => this.handlePeerDisconnect(conn.peer));
+      conn.on("error", () => this.handlePeerDisconnect(conn.peer));
     });
   },
 
   handleHostDisconnect() {
     if (this.role !== "client" || !this.roomNumber) return;
+    this.stopHeartbeat();
     const status = document.getElementById("roomStatusText");
 
     if (!GameState.players || GameState.players.length === 0 || GameState.currentTurn < 0) {
@@ -1415,64 +1568,8 @@ const Network = {
     const roomDigits = this.roomNumber;
 
     if (firstRemote && firstRemote.peerId === this.myPeerId) {
-      const mySavedName = firstRemote.name;
-      if (this.peer) {
-        try { this.peer.destroy(); } catch (_) {}
-      }
-
-      this.peer = new Peer("ludo3468-" + roomDigits);
-      this.role = "host";
-      this.connections = new Array();
-      this.hostConn = null;
-
-      this.peer.on("open", (id) => {
-        this.myPeerId = id;
-        setClientLobbyLocked(false);
-        updateRoomHeaderBadge(roomDigits);
-        if (status) status.textContent = "Raum-Nr.: " + roomDigits + " (als Host übernommen)";
-
-        const hostSlots = GameState.players.filter((p) => p.type === "human-local");
-        hostSlots.forEach((hs) => {
-          const botNumber = GameState.players.filter((p) => p.type === "bot").length + 1;
-          const oldName = hs.name;
-          hs.type = "bot";
-          hs.peerId = null;
-          hs.name = "Bot " + botNumber + " (" + oldName + ")";
-          addLog(hs.color, hs.color.name + " (" + oldName + ") ist ausgestiegen – Bot übernimmt!");
-        });
-
-        firstRemote.type = "human-local";
-        firstRemote.peerId = null;
-        firstRemote.name = mySavedName;
-
-        GameState.players.forEach((p) => {
-          if (p.type === "human-remote" && p.peerId !== id) {
-            p.peerId = null;
-          }
-        });
-
-        renderPlayersBar();
-        renderPawns();
-        syncDiceState();
-
-        const activeSlot = GameState.players.at(GameState.currentTurn);
-        if (activeSlot && GameState.winnerSlot === null) {
-          TurnTimer.stop();
-          if (activeSlot.type === "bot") {
-            if (GameState.canRoll) BotController.onTurnStart(activeSlot);
-            else if (GameState.validMoves.length > 0) BotController.chooseMove(activeSlot, GameState.validMoves);
-          } else {
-            TurnTimer.start(activeSlot);
-          }
-        }
-        this.broadcastState();
-      });
-
-      this.peer.on("connection", (conn) => {
-        this.connections.push(conn);
-        conn.on("data", (msg) => this.handleHostMessage(conn, msg));
-        conn.on("close", () => this.handlePeerDisconnect(conn.peer));
-      });
+      this.oldClientPeerId = this.myPeerId;
+      this.promoteToHostWithRetry(roomDigits, firstRemote.name, 0);
     } else {
       const me = GameState.players.find((p) => p.peerId === this.myPeerId);
       const myName = me ? me.name : "";
@@ -1480,11 +1577,17 @@ const Network = {
         if (this.role === "client") {
           this.connectToHostRoom(roomDigits, myName);
         }
-      }, 1500);
+      }, 2000);
     }
   },
 
   handleHostMessage(conn, msg) {
+    if (msg.type === "PING") {
+      try { conn.send({ type: "PONG" }); } catch (_) {}
+      return;
+    }
+    if (msg.type === "PONG") return;
+
     if (msg.type === "JOIN_REQUEST") {
       let openSlot = GameState.players.find((s) => s.type === "human-remote" && !s.peerId && GameState.currentTurn >= 0);
       if (openSlot) {
@@ -1517,10 +1620,14 @@ const Network = {
       }
     } else if (msg.type === "CLIENT_ROLLED") {
       const activePlayer = GameState.players.at(GameState.currentTurn);
-      if (activePlayer && activePlayer.peerId === conn.peer) handleDiceRolled(msg.value);
+      if (activePlayer && activePlayer.peerId === conn.peer) {
+        TurnTimer.resetActivity();
+        handleDiceRolled(msg.value, true);
+      }
     } else if (msg.type === "CLIENT_MOVE") {
       const activePlayer = GameState.players.at(GameState.currentTurn);
       if (activePlayer && activePlayer.peerId === conn.peer && msg.move) {
+        TurnTimer.resetActivity();
         const validMatch = GameState.validMoves.find(
           (m) => m.pawnIdx === msg.move.pawnIdx && m.toPos === msg.move.toPos
         );
@@ -1531,6 +1638,15 @@ const Network = {
 
   sendToHost(payload) {
     if (this.hostConn && this.hostConn.open) this.hostConn.send(payload);
+  },
+
+  broadcastDiceRoll(value, excludePeerId = null) {
+    if (this.role !== "host") return;
+    this.connections.forEach((c) => {
+      if (c.open && c.peer !== excludePeerId) {
+        c.send({ type: "DICE_ROLL_VISUAL", value });
+      }
+    });
   },
 
   broadcastSound(eventName) {
@@ -1565,7 +1681,6 @@ const Network = {
     });
   }
 };
-
 
 
 /* ==========================================================================
